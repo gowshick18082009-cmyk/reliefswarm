@@ -8,7 +8,7 @@ export const DISTRICT_NAME = 'Kaveri Basin District';
 
 const BASE_ZONES = [
   { id: 'ZONE_A', name: 'Zone A — North Ridge', hazard: 'low', x: 140, y: 95, population: 4200 },
-  { id: 'ZONE_B', name: 'Zone B — Riverbend', hazard: 'medium', x: 340, y: 120, population: 6800 },
+  { id: 'ZONE_B', name: 'Zone B — Riverbend', hazard: 'low', x: 340, y: 120, population: 6800 },
   { id: 'ZONE_C', name: 'Zone C — Lowland Ward', hazard: 'high', x: 180, y: 270, population: 5100 },
   { id: 'ZONE_D', name: 'Zone D — East Market', hazard: 'low', x: 540, y: 115, population: 7500 },
   { id: 'ZONE_E', name: 'Zone E — Delta Crossing', hazard: 'medium', x: 470, y: 275, population: 6200 },
@@ -16,11 +16,11 @@ const BASE_ZONES = [
 ];
 
 const BASE_ROADS = [
-  { id: 'R_A_B', from: 'ZONE_A', to: 'ZONE_B', distance: 8, name: 'Ridgeway Causeway', blocked: false, isBridge: false },
-  { id: 'R_A_D', from: 'ZONE_A', to: 'ZONE_D', distance: 11, name: 'North Highland Rd', blocked: false, isBridge: false },
+  { id: 'R_A_B', from: 'ZONE_A', to: 'ZONE_B', distance: 7, name: 'Ridgeway Causeway', blocked: false, isBridge: false },
+  { id: 'R_A_D', from: 'ZONE_A', to: 'ZONE_D', distance: 14, name: 'North Highland Rd', blocked: false, isBridge: false },
   { id: 'R_A_C', from: 'ZONE_A', to: 'ZONE_C', distance: 12, name: 'West Basin Rd', blocked: false, isBridge: false },
   { id: 'R_B_C', from: 'ZONE_B', to: 'ZONE_C', distance: 9, name: 'Canal Embankment', blocked: false, isBridge: false },
-  { id: 'R_B_E', from: 'ZONE_B', to: 'ZONE_E', distance: 7, name: 'Kaveri Main Bridge', blocked: false, isBridge: true },
+  { id: 'R_B_E', from: 'ZONE_B', to: 'ZONE_E', distance: 6, name: 'Kaveri Main Bridge', blocked: false, isBridge: true },
   { id: 'R_D_E', from: 'ZONE_D', to: 'ZONE_E', distance: 9, name: 'Market Bypass', blocked: false, isBridge: false },
   { id: 'R_D_F', from: 'ZONE_D', to: 'ZONE_F', distance: 14, name: 'East Perimeter Hwy', blocked: false, isBridge: false },
   { id: 'R_E_F', from: 'ZONE_E', to: 'ZONE_F', distance: 8, name: 'Delta South Rd', blocked: false, isBridge: false },
@@ -72,7 +72,7 @@ const BASE_REQUESTS = [
     id: 'REQ-101',
     location: 'ZONE_F',
     item: 'water',
-    quantity: 70,
+    quantity: 100,
     urgency: 5,
     peopleAffected: 420,
     waitingMinutes: 15
@@ -88,9 +88,9 @@ const BASE_REQUESTS = [
   },
   {
     id: 'REQ-103',
-    location: 'ZONE_B',
+    location: 'ZONE_C',
     item: 'blankets',
-    quantity: 55,
+    quantity: 45,
     urgency: 3,
     peopleAffected: 240,
     waitingMinutes: 8
