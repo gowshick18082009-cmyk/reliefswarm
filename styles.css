@@ -798,6 +798,45 @@ a:focus-visible {
   color: var(--text-muted);
 }
 
+.advisor-box {
+  margin-bottom: var(--space-2);
+}
+
+.advisor-box.visible {
+  background: var(--route-bg);
+  border: 1px solid var(--route-border);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.advisor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.advisor-source-badge {
+  padding: 0.08rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background: var(--pill-bg);
+  color: var(--text);
+  font-size: 0.72rem;
+}
+
+.advisor-summary,
+.advisor-next {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
 .map-frame {
   background: var(--surface-alt);
   border: 1px solid var(--border);

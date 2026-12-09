@@ -153,6 +153,10 @@ export function bindControls({ elements, getSwarm, onReset, onRender, onSortTogg
       elements.scenarioToast.textContent = '';
       elements.scenarioToast.className = 'scenario-toast';
     }
+    if (elements.advisorOutput) {
+      elements.advisorOutput.replaceChildren();
+      elements.advisorOutput.className = 'advisor-box';
+    }
     onReset();
   }
 
@@ -224,6 +228,51 @@ export function bindControls({ elements, getSwarm, onReset, onRender, onSortTogg
     onRender();
   }
 
+  async function onAskAdvisorClick() {
+    const out = elements.advisorOutput;
+    const btn = elements.btnAskAdvisor;
+    if (!out || !btn) {
+      return;
+    }
+    btn.disabled = true;
+    out.className = 'advisor-box visible';
+    out.textContent = 'Requesting operational summary...';
+
+    const snap = getSwarm().getSnapshot();
+    try {
+      const response = await fetch('/api/advise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orders: snap.orders,
+          hazards: snap.zones,
+          logs: snap.activityLog
+        })
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      const sourceLabel = data.source === 'gemini' ? 'Gemini' : 'Rules';
+
+      out.replaceChildren();
+      const header = createHtmlElement(document, 'div', { class: 'advisor-header' });
+      header.appendChild(createHtmlElement(document, 'span', {}, 'Operational Advisor'));
+      header.appendChild(
+        createHtmlElement(document, 'span', { class: 'advisor-source-badge' }, `Source: ${sourceLabel}`)
+      );
+      out.appendChild(header);
+      out.appendChild(createHtmlElement(document, 'p', { class: 'advisor-summary' }, data.summary));
+      out.appendChild(
+        createHtmlElement(document, 'p', { class: 'advisor-next' }, `Next action: ${data.nextAction}`)
+      );
+    } catch {
+      out.textContent = 'Advisor unavailable right now; core rule-based swarm continues normally.';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function onFormSubmit(event) {
     event.preventDefault();
     handleRequestSubmit({
@@ -245,6 +294,7 @@ export function bindControls({ elements, getSwarm, onReset, onRender, onSortTogg
   elements.btnNavToggle?.addEventListener('click', onNavToggle);
   elements.btnNewOrder?.addEventListener('click', onNewOrderClick);
   elements.btnSortOrders?.addEventListener('click', onSortOrdersClick);
+  elements.btnAskAdvisor?.addEventListener('click', onAskAdvisorClick);
   elements.layerRoutes?.addEventListener('change', onLayerChange);
   elements.layerHazards?.addEventListener('change', onLayerChange);
   elements.layerVehicles?.addEventListener('change', onLayerChange);
@@ -270,6 +320,7 @@ export function bindControls({ elements, getSwarm, onReset, onRender, onSortTogg
     elements.btnNavToggle?.removeEventListener('click', onNavToggle);
     elements.btnNewOrder?.removeEventListener('click', onNewOrderClick);
     elements.btnSortOrders?.removeEventListener('click', onSortOrdersClick);
+    elements.btnAskAdvisor?.removeEventListener('click', onAskAdvisorClick);
     elements.layerRoutes?.removeEventListener('change', onLayerChange);
     elements.layerHazards?.removeEventListener('change', onLayerChange);
     elements.layerVehicles?.removeEventListener('change', onLayerChange);

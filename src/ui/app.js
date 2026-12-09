@@ -88,6 +88,8 @@ function initApp() {
     layerHazards: document.getElementById('layer-hazards'),
     layerVehicles: document.getElementById('layer-vehicles'),
     coordList: document.getElementById('agent-coordination-list'),
+    btnAskAdvisor: document.getElementById('btn-ask-advisor'),
+    advisorOutput: document.getElementById('advisor-output'),
     mapTableView: document.getElementById('map-table-view'),
     activityLog: document.getElementById('activity-log'),
     logCount: document.getElementById('log-count'),

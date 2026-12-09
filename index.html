@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
   >
   <title>ReliefSwarm — Command Center</title>
   <link rel="stylesheet" href="styles.css">
@@ -161,9 +161,15 @@
             <section class="panel coord-panel" aria-labelledby="coord-heading">
               <div class="panel-header">
                 <h2 id="coord-heading">Agent Coordination</h2>
-                <a href="#log-section" class="panel-link">Full Activity Log →</a>
+                <div class="log-title-group">
+                  <button type="button" id="btn-ask-advisor" class="btn btn-secondary btn-sm">
+                    Ask Advisor
+                  </button>
+                  <a href="#log-section" class="panel-link">Full Activity Log →</a>
+                </div>
               </div>
               <p class="coord-sub">Recent rule-based actions across weather, supply, routing, and dispatch.</p>
+              <div id="advisor-output" class="advisor-box" role="status" aria-live="polite"></div>
               <div id="agent-coordination-list" class="coord-list"></div>
             </section>
 
