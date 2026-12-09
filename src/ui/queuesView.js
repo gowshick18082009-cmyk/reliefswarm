@@ -100,6 +100,8 @@ export function renderRequests(container, countEl, requests, doc = globalThis.do
 
     if (req.escalationReason) {
       card.appendChild(createHtmlElement(doc, 'p', { class: 'item-reason' }, `Escalation: ${req.escalationReason}`));
+    } else if (req.pendingReason && (req.status === 'pending' || req.status === 'partial')) {
+      card.appendChild(createHtmlElement(doc, 'p', { class: 'item-reason' }, `Pending: ${req.pendingReason}`));
     } else if (req.note) {
       card.appendChild(createHtmlElement(doc, 'p', { class: 'item-sub' }, `Note: ${req.note}`));
     }

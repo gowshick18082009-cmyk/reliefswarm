@@ -50,8 +50,21 @@ export function handleRequestSubmit({ formEl, feedbackEl, swarm }) {
     return result;
   }
 
-  feedbackEl.className = 'form-feedback success';
-  feedbackEl.textContent = `Queued ${result.request.id} for ${result.request.location}.`;
+  const req = result.request;
+  if (req.status === 'escalated') {
+    feedbackEl.className = 'form-feedback';
+    feedbackEl.textContent = `Escalated (${req.id}): ${req.escalationReason}`;
+  } else if (req.status === 'pending') {
+    feedbackEl.className = 'form-feedback warn';
+    feedbackEl.textContent = `Pending (${req.id}): ${req.pendingReason || 'waiting for a vehicle'}`;
+  } else if (req.status === 'partial') {
+    feedbackEl.className = 'form-feedback warn';
+    feedbackEl.textContent = `Partial dispatch (${req.id}): ${req.inFlightQuantity} en route, ${req.remainingQuantity} pending a vehicle.`;
+  } else {
+    feedbackEl.className = 'form-feedback success';
+    feedbackEl.textContent = `Dispatched ${req.id} to ${req.location}.`;
+  }
+
   const noteInput = formEl.querySelector('#req-note');
   if (noteInput) {
     noteInput.value = '';

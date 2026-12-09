@@ -4,6 +4,7 @@ import { validateReliefRequest } from '../logic/validation.js';
 import { emitAgentLog, queryBus } from './agentUtils.js';
 
 const AGENT_NAME = 'DispatcherAgent';
+export const MAX_PENDING_TICKS = 10;
 
 function mergePaths(legA, legB) {
   if (!legA.length) {
@@ -56,6 +57,7 @@ export function createDispatcherAgent({ bus, validZoneIds }) {
       return;
     }
     req.status = 'escalated';
+    req.pendingReason = null;
     req.escalationReason = reason;
     bus.publish(
       EVENT_TYPES.ORDER_ESCALATED,
@@ -67,6 +69,18 @@ export function createDispatcherAgent({ bus, validZoneIds }) {
     });
   }
 
+  function markPending(req, reason) {
+    const changed = req.status !== 'pending' || req.pendingReason !== reason;
+    req.status = 'pending';
+    req.escalationReason = null;
+    req.pendingReason = reason;
+    if (changed) {
+      emitAgentLog(bus, AGENT_NAME, 'PENDING_RETRY', `${req.id} (${req.location}): Pending — ${reason}`, {
+        requestId: req.id
+      });
+    }
+  }
+
   function dispatchSingleRequest(req, hazardsMap) {
     const destHazard = hazardsMap.get(req.location) || 'blocked';
     if (destHazard === 'blocked') {
@@ -74,19 +88,28 @@ export function createDispatcherAgent({ bus, validZoneIds }) {
       return;
     }
 
+    let supplierDiagnostics = { hasAnyStock: true };
     const candidates =
       queryBus(
         bus,
         EVENT_TYPES.SUPPLIERS_QUERY,
-        { item: req.item, needed: req.remainingQuantity, destinationZone: req.location },
+        {
+          item: req.item,
+          needed: req.remainingQuantity,
+          destinationZone: req.location,
+          onDiagnostics(diag) {
+            supplierDiagnostics = diag;
+          }
+        },
         AGENT_NAME
       ) || [];
 
     if (candidates.length === 0) {
-      escalateRequest(
-        req,
-        `Out of stock or no safe route for ${req.remainingQuantity} ${req.item} to ${req.location}`
-      );
+      if (!supplierDiagnostics.hasAnyStock) {
+        escalateRequest(req, `Out of stock across all regional suppliers for ${req.item}`);
+      } else {
+        escalateRequest(req, `No safe route from stocked suppliers to ${req.location}`);
+      }
       return;
     }
 
@@ -192,12 +215,18 @@ export function createDispatcherAgent({ bus, validZoneIds }) {
     }
 
     if (req.remainingQuantity > 0 && dispatchedThisPass === 0 && req.inFlightQuantity === 0) {
-      escalateRequest(
-        req,
-        `No available vehicles with capacity/fuel to deliver ${req.remainingQuantity} ${req.item} to ${req.location}`
-      );
+      const ticksWaiting = tickCount - req.createdAtTick;
+      if (ticksWaiting >= MAX_PENDING_TICKS) {
+        escalateRequest(
+          req,
+          `Exceeded ${MAX_PENDING_TICKS}-tick wait limit for an available vehicle (${req.remainingQuantity} ${req.item} to ${req.location})`
+        );
+      } else {
+        markPending(req, `waiting for an available vehicle (wait ${ticksWaiting}/${MAX_PENDING_TICKS} ticks)`);
+      }
     } else if (req.remainingQuantity > 0 && dispatchedThisPass > 0) {
       req.status = 'partial';
+      req.pendingReason = `waiting for vehicle for remaining ${req.remainingQuantity} ${req.item}`;
       emitAgentLog(
         bus,
         AGENT_NAME,
@@ -278,6 +307,7 @@ export function createDispatcherAgent({ bus, validZoneIds }) {
       fulfilledQuantity: 0,
       inFlightQuantity: 0,
       status: 'pending',
+      pendingReason: null,
       escalationReason: null,
       priority: computeRequestPriority(v, destHazard),
       createdAtTick: tickCount
@@ -404,6 +434,9 @@ export function createDispatcherAgent({ bus, validZoneIds }) {
     return {
       requestsTotal: allRequests.length,
       requestsServed: servedRequests,
+      requestsPending: allRequests.filter((r) => r.status === 'pending' || r.status === 'partial').length,
+      requestsEnRoute: allRequests.filter((r) => r.status === 'en_route').length,
+      requestsEscalated: allRequests.filter((r) => r.status === 'escalated').length,
       ordersTotal: allOrders.length,
       ordersDelivered: deliveredOrders.length,
       ordersEnRoute: allOrders.filter((o) => o.status === 'en_route').length,

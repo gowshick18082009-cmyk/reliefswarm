@@ -100,7 +100,11 @@ export function createSupplierAgent({ bus, suppliers }) {
   }
 
   const unsubQuery = bus.subscribe(EVENT_TYPES.SUPPLIERS_QUERY, (event) => {
-    const { item, needed, destinationZone, reply } = event.payload;
+    const { item, needed, destinationZone, reply, onDiagnostics } = event.payload;
+    if (typeof onDiagnostics === 'function') {
+      const hasAnyStock = [...supplierMap.values()].some((s) => (s.inventory[item] || 0) > 0);
+      onDiagnostics({ hasAnyStock });
+    }
     if (typeof reply === 'function') {
       reply(rankSuppliers(item, needed, destinationZone));
     }

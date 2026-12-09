@@ -140,6 +140,65 @@ describe('DispatcherAgent & Swarm Orchestration', () => {
     swarm.destroy();
   });
 
+  it('keeps requests pending when no vehicle is free, auto-retries, and escalates only after wait limit', () => {
+    const swarm = createReliefSwarm({ loadSeedRequests: false });
+    // Occupy all 5 vehicles or break 4 and occupy 1
+    for (const v of swarm.fleetAgent.getVehicles().slice(0, 4)) {
+      swarm.fleetAgent.triggerBreakdown(v.id, 'Scheduled maintenance');
+    }
+    // Occupy the last remaining vehicle V5 on a 2-hop route ZONE_F -> ZONE_D -> ZONE_A
+    swarm.dispatcherAgent.submitRequest({
+      id: 'FIRST-JOB',
+      location: 'ZONE_A',
+      item: 'water',
+      quantity: 20,
+      urgency: 3,
+      peopleAffected: 50
+    });
+
+    const pendingRes = swarm.dispatcherAgent.submitRequest({
+      id: 'WAIT-JOB',
+      location: 'ZONE_F',
+      item: 'food',
+      quantity: 20,
+      urgency: 4,
+      peopleAffected: 100
+    });
+
+    assert.equal(pendingRes.ok, true);
+    assert.equal(pendingRes.request.status, 'pending');
+    assert.match(pendingRes.request.pendingReason, /waiting for an available vehicle/i);
+
+    // Tick until V5 finishes FIRST-JOB and frees up -> WAIT-JOB must auto-dispatch
+    for (let i = 0; i < 4; i += 1) {
+      swarm.tick();
+    }
+    const waitReq = swarm.dispatcherAgent.getRequests().find((r) => r.id === 'WAIT-JOB');
+    assert.ok(waitReq.status === 'en_route' || waitReq.status === 'delivered');
+
+    // Now break ALL vehicles so wait limit (10 ticks) triggers escalation
+    for (const v of swarm.fleetAgent.getVehicles()) {
+      swarm.fleetAgent.triggerBreakdown(v.id, 'Fleet grounded');
+    }
+    const groundedRes = swarm.dispatcherAgent.submitRequest({
+      id: 'STUCK-JOB',
+      location: 'ZONE_F',
+      item: 'blankets',
+      quantity: 10,
+      urgency: 5,
+      peopleAffected: 90
+    });
+    assert.equal(groundedRes.request.status, 'pending');
+
+    for (let t = 0; t < 10; t += 1) {
+      swarm.tick();
+    }
+    const stuckReq = swarm.dispatcherAgent.getRequests().find((r) => r.id === 'STUCK-JOB');
+    assert.equal(stuckReq.status, 'escalated');
+    assert.match(stuckReq.escalationReason, /10-tick wait limit/i);
+    swarm.destroy();
+  });
+
   it('visibly adapts across the 3 emergency scenarios (flood, bridge collapse, water outage)', () => {
     const swarm = createReliefSwarm({ loadSeedRequests: true });
     const reroutes = [];

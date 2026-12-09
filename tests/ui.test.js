@@ -167,7 +167,23 @@ describe('UI modules', () => {
       };
       const good = handleRequestSubmit({ formEl: doc.createElement('form'), feedbackEl, swarm });
       assert.equal(good.ok, true);
-      assert.match(feedbackEl.textContent, /Queued REQ-/);
+      assert.match(feedbackEl.textContent, /^Dispatched REQ-/);
+
+      // Break all vehicles so next valid request stays Pending (never Escalated immediately)
+      for (const v of swarm.fleetAgent.getVehicles()) {
+        swarm.fleetAgent.triggerBreakdown(v.id, 'Test outage');
+      }
+      const pending = handleRequestSubmit({ formEl: doc.createElement('form'), feedbackEl, swarm });
+      assert.equal(pending.ok, true);
+      assert.equal(pending.request.status, 'pending');
+      assert.match(feedbackEl.textContent, /^Pending \(REQ-.*waiting for an available vehicle/i);
+
+      // Block destination so next valid request Escalates immediately and feedback shows Escalated
+      swarm.weatherAgent.setHazard('ZONE_F', 'blocked', 'Bridge washout');
+      const escalated = handleRequestSubmit({ formEl: doc.createElement('form'), feedbackEl, swarm });
+      assert.equal(escalated.ok, true);
+      assert.equal(escalated.request.status, 'escalated');
+      assert.match(feedbackEl.textContent, /^Escalated \(REQ-/);
     } finally {
       globalThis.FormData = OriginalFormData;
       swarm.destroy();
