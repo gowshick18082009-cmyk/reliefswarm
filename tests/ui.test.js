@@ -205,7 +205,7 @@ describe('UI modules', () => {
     const snap = swarm.getSnapshot();
     renderMap(svgEl, snap, doc);
 
-    assert.equal(svgEl.children.length, 5);
+    assert.equal(svgEl.children.length, 6);
     const fullText = svgEl.textContent;
     assert.match(fullText, /◆ HIGH/);
     assert.match(fullText, /✖ BLOCKED/);

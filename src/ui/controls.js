@@ -73,13 +73,47 @@ export function handleRequestSubmit({ formEl, feedbackEl, swarm }) {
 }
 
 /**
- * Wires simulation buttons, scenario triggers, and the relief request form.
- * Returns a teardown function that clears active intervals and listeners.
+ * Wires simulation buttons, scenario triggers, theme toggle, log filter, and request form.
+ * Returns a teardown function that clears active intervals, timers, and listeners.
  * @param {object} params - Control wiring inputs.
  * @returns {() => void} Cleanup callback.
  */
 export function bindControls({ elements, getSwarm, onReset, onRender }) {
   let autoTimer = null;
+  let toastTimer = null;
+
+  const prefersDark =
+    typeof globalThis.matchMedia === 'function' &&
+    globalThis.matchMedia('(prefers-color-scheme: dark)').matches;
+  let theme = prefersDark ? 'dark' : 'light';
+
+  function applyTheme(nextTheme) {
+    theme = nextTheme;
+    document.documentElement.setAttribute('data-theme', theme);
+    if (elements.btnThemeToggle) {
+      const isDark = theme === 'dark';
+      elements.btnThemeToggle.setAttribute('aria-pressed', String(isDark));
+      elements.btnThemeToggle.textContent = isDark ? '☀ Light Mode' : '🌙 Dark Mode';
+    }
+  }
+
+  applyTheme(theme);
+
+  function showToast(message) {
+    if (!elements.scenarioToast) {
+      return;
+    }
+    if (toastTimer !== null) {
+      clearTimeout(toastTimer);
+    }
+    elements.scenarioToast.textContent = message;
+    elements.scenarioToast.className = 'scenario-toast visible';
+    toastTimer = setTimeout(() => {
+      elements.scenarioToast.textContent = '';
+      elements.scenarioToast.className = 'scenario-toast';
+      toastTimer = null;
+    }, 4500);
+  }
 
   function stopAuto() {
     if (autoTimer !== null) {
@@ -87,7 +121,7 @@ export function bindControls({ elements, getSwarm, onReset, onRender }) {
       autoTimer = null;
     }
     elements.btnToggleAuto.setAttribute('aria-pressed', 'false');
-    elements.btnToggleAuto.textContent = 'Auto-Run: Off';
+    elements.btnToggleAuto.textContent = '▶ Auto-Run: Off';
   }
 
   function onToggleAuto() {
@@ -96,7 +130,7 @@ export function bindControls({ elements, getSwarm, onReset, onRender }) {
       return;
     }
     elements.btnToggleAuto.setAttribute('aria-pressed', 'true');
-    elements.btnToggleAuto.textContent = 'Auto-Run: On';
+    elements.btnToggleAuto.textContent = '⏸ Auto-Run: On';
     autoTimer = setInterval(() => {
       getSwarm().tick();
       onRender();
@@ -110,21 +144,40 @@ export function bindControls({ elements, getSwarm, onReset, onRender }) {
 
   function onResetClick() {
     stopAuto();
+    if (toastTimer !== null) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    if (elements.scenarioToast) {
+      elements.scenarioToast.textContent = '';
+      elements.scenarioToast.className = 'scenario-toast';
+    }
     onReset();
+  }
+
+  function onThemeClick() {
+    applyTheme(theme === 'dark' ? 'light' : 'dark');
   }
 
   function onFlood() {
     getSwarm().runScenario('flood_zone_b');
+    showToast('Scenario triggered: Floodwaters rising in Zone B — RouteAgent re-evaluating active routes.');
     onRender();
   }
 
   function onBridge() {
     getSwarm().runScenario('bridge_collapse');
+    showToast('Scenario triggered: Kaveri Main Bridge collapsed — detours active.');
     onRender();
   }
 
   function onWater() {
     getSwarm().runScenario('water_outage');
+    showToast('Scenario triggered: North Ridge Depot out of water — switching to backup suppliers.');
+    onRender();
+  }
+
+  function onLogFilterChange() {
     onRender();
   }
 
@@ -141,19 +194,27 @@ export function bindControls({ elements, getSwarm, onReset, onRender }) {
   elements.btnToggleAuto.addEventListener('click', onToggleAuto);
   elements.btnStep.addEventListener('click', onStep);
   elements.btnReset.addEventListener('click', onResetClick);
+  elements.btnThemeToggle?.addEventListener('click', onThemeClick);
   elements.btnFlood.addEventListener('click', onFlood);
   elements.btnBridge.addEventListener('click', onBridge);
   elements.btnWater.addEventListener('click', onWater);
+  elements.logFilter?.addEventListener('change', onLogFilterChange);
   elements.requestForm.addEventListener('submit', onFormSubmit);
 
   return function cleanup() {
     stopAuto();
+    if (toastTimer !== null) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
     elements.btnToggleAuto.removeEventListener('click', onToggleAuto);
     elements.btnStep.removeEventListener('click', onStep);
     elements.btnReset.removeEventListener('click', onResetClick);
+    elements.btnThemeToggle?.removeEventListener('click', onThemeClick);
     elements.btnFlood.removeEventListener('click', onFlood);
     elements.btnBridge.removeEventListener('click', onBridge);
     elements.btnWater.removeEventListener('click', onWater);
+    elements.logFilter?.removeEventListener('change', onLogFilterChange);
     elements.requestForm.removeEventListener('submit', onFormSubmit);
   };
 }

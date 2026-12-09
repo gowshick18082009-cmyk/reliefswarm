@@ -37,6 +37,7 @@ function initApp() {
     mapTableView: document.getElementById('map-table-view'),
     activityLog: document.getElementById('activity-log'),
     logCount: document.getElementById('log-count'),
+    logFilter: document.getElementById('log-agent-filter'),
     ordersList: document.getElementById('orders-list'),
     ordersCount: document.getElementById('orders-count'),
     requestsList: document.getElementById('requests-list'),
@@ -45,9 +46,11 @@ function initApp() {
     zoneSelect: document.getElementById('req-location'),
     requestForm: document.getElementById('request-form'),
     formFeedback: document.getElementById('form-feedback'),
+    scenarioToast: document.getElementById('scenario-toast'),
     btnToggleAuto: document.getElementById('btn-toggle-auto'),
     btnStep: document.getElementById('btn-step'),
     btnReset: document.getElementById('btn-reset'),
+    btnThemeToggle: document.getElementById('btn-theme-toggle'),
     btnFlood: document.getElementById('btn-scenario-flood'),
     btnBridge: document.getElementById('btn-scenario-bridge'),
     btnWater: document.getElementById('btn-scenario-water')
@@ -56,18 +59,44 @@ function initApp() {
   let swarm = null;
   let unsubscribers = [];
   let renderQueued = false;
+  const pulsingZones = new Set();
+  const pulseTimers = new Map();
+
+  function clearPulseTimers() {
+    for (const timer of pulseTimers.values()) {
+      clearTimeout(timer);
+    }
+    pulseTimers.clear();
+    pulsingZones.clear();
+  }
+
+  function markZonePulsing(zoneId) {
+    pulsingZones.add(zoneId);
+    if (pulseTimers.has(zoneId)) {
+      clearTimeout(pulseTimers.get(zoneId));
+    }
+    const timer = setTimeout(() => {
+      pulsingZones.delete(zoneId);
+      pulseTimers.delete(zoneId);
+      scheduleRender();
+    }, 3500);
+    pulseTimers.set(zoneId, timer);
+  }
 
   function renderAll() {
     if (!swarm) {
       return;
     }
     const snapshot = swarm.getSnapshot();
+    const selectedAgent = elements.logFilter?.value || 'all';
     elements.districtLabel.textContent = `${snapshot.districtName} — Flood Response Operations`;
     elements.tickCounter.textContent = `Tick: ${snapshot.tickCount}`;
     renderSummary(elements.summaryPanel, snapshot.metrics);
-    renderMap(elements.mapSvg, snapshot);
+    renderMap(elements.mapSvg, snapshot, document, { pulsingZones });
     renderMapTable(elements.mapTableView, snapshot);
-    renderActivityLog(elements.activityLog, elements.logCount, snapshot.activityLog);
+    renderActivityLog(elements.activityLog, elements.logCount, snapshot.activityLog, document, {
+      agentFilter: selectedAgent
+    });
     renderOrders(elements.ordersList, elements.ordersCount, snapshot.orders);
     renderRequests(elements.requestsList, elements.requestsCount, snapshot.requests);
     renderSuppliers(elements.suppliersList, snapshot.suppliers);
@@ -90,11 +119,17 @@ function initApp() {
       unsub();
     }
     unsubscribers = [];
+    clearPulseTimers();
     if (swarm) {
       swarm.destroy();
     }
     swarm = createReliefSwarm({ loadSeedRequests: true });
-    unsubscribers = RENDER_EVENTS.map((evtType) => swarm.bus.subscribe(evtType, scheduleRender));
+    unsubscribers = [
+      ...RENDER_EVENTS.map((evtType) => swarm.bus.subscribe(evtType, scheduleRender)),
+      swarm.bus.subscribe(EVENT_TYPES.HAZARD_CHANGED, (event) => {
+        markZonePulsing(event.payload.zoneId);
+      })
+    ];
     populateZoneSelect(elements.zoneSelect, swarm.weatherAgent.getZones());
     elements.formFeedback.textContent = '';
     renderAll();
@@ -111,6 +146,7 @@ function initApp() {
 
   globalThis.addEventListener('beforeunload', () => {
     cleanupControls();
+    clearPulseTimers();
     for (const unsub of unsubscribers) {
       unsub();
     }
