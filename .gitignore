@@ -1,6 +1,11 @@
 # Dependencies
 node_modules/
 
+# Environment secrets
+.env
+.env.*
+!.env.example
+
 # Logs and runtime outputs
 *.log
 npm-debug.log*
