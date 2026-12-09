@@ -42,6 +42,8 @@
     </button>
   </section>
 
+  <section class="summary-strip" id="summary-panel" aria-label="Operations summary metrics"></section>
+
   <main id="main-content" class="dashboard-grid">
     <section class="panel map-panel" aria-labelledby="map-heading">
       <div class="panel-header">
@@ -62,6 +64,10 @@
           aria-label="Kaveri Basin District road network, zone hazards, suppliers, vehicles, and active delivery routes"
         ></svg>
       </div>
+      <details class="map-table-details" id="map-table-details">
+        <summary class="table-toggle-summary">Table View Alternative (Zones, Vehicles &amp; Active Routes)</summary>
+        <div id="map-table-view" class="map-table-view"></div>
+      </details>
     </section>
 
     <aside class="sidebar-col">
@@ -112,7 +118,7 @@
             <input id="req-note" name="note" type="text" maxlength="120" placeholder="e.g., Shelter east wing">
           </div>
 
-          <div id="form-feedback" class="form-feedback" role="alert" aria-live="assertive"></div>
+          <div id="form-feedback" class="form-feedback" role="status" aria-live="polite"></div>
           <button type="submit" class="btn btn-primary btn-full">Dispatch Request</button>
         </form>
       </section>

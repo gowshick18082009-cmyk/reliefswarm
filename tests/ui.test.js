@@ -1,10 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createReliefSwarm } from '../src/agents/swarm.js';
 import { renderActivityLog } from '../src/ui/activityLog.js';
 import { handleRequestSubmit, populateZoneSelect } from '../src/ui/controls.js';
 import { renderMap } from '../src/ui/mapView.js';
 import { renderOrders, renderSuppliers } from '../src/ui/queuesView.js';
+import { renderSummary } from '../src/ui/summaryView.js';
+import { renderMapTable } from '../src/ui/tableView.js';
 
 function createMockElement(tagName) {
   const attrs = new Map();
@@ -216,5 +220,45 @@ describe('UI modules', () => {
     renderSuppliers(supEl, snap.suppliers, doc);
     assert.equal(supEl.children.length, 3);
     swarm.destroy();
+  });
+
+  it('renders Summary KPI panel and accessible Map Table alternative', () => {
+    const doc = createMockDocument();
+    const swarm = createReliefSwarm({ loadSeedRequests: true });
+    swarm.tick();
+    swarm.tick();
+    const snap = swarm.getSnapshot();
+
+    const summaryEl = doc.createElement('section');
+    renderSummary(summaryEl, snap.metrics, doc);
+    assert.equal(summaryEl.children.length, 5);
+    assert.match(summaryEl.textContent, /Requests Served/);
+    assert.match(summaryEl.textContent, /Supplies Delivered/);
+
+    const tableEl = doc.createElement('div');
+    renderMapTable(tableEl, snap, doc);
+    assert.equal(tableEl.children.length, 3);
+    assert.match(tableEl.textContent, /Zones & Hazard Levels/);
+    assert.match(tableEl.textContent, /Fleet Vehicles/);
+    assert.match(tableEl.textContent, /Active Delivery Routes/);
+    swarm.destroy();
+  });
+
+  it('enforces CSP, aria-live regions, input labels, and zero innerHTML usage', () => {
+    const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
+    assert.match(html, /http-equiv="Content-Security-Policy"/);
+    assert.match(html, /id="activity-log"[^>]*aria-live="polite"/);
+    assert.match(html, /id="form-feedback"[^>]*aria-live="polite"/);
+
+    for (const fieldId of ['req-location', 'req-item', 'req-quantity', 'req-urgency', 'req-people', 'req-note']) {
+      assert.ok(html.includes(`for="${fieldId}"`), `Missing label for ${fieldId}`);
+      assert.ok(html.includes(`id="${fieldId}"`), `Missing input id ${fieldId}`);
+    }
+
+    const uiFiles = fs.readdirSync(path.resolve('src/ui'));
+    for (const file of uiFiles) {
+      const src = fs.readFileSync(path.resolve('src/ui', file), 'utf8');
+      assert.equal(/\.innerHTML\s*=/.test(src), false, `innerHTML assignment must not be used in ${file}`);
+    }
   });
 });

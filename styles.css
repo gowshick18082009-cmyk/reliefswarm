@@ -55,6 +55,7 @@ body {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
+summary:focus-visible,
 a:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
@@ -463,8 +464,120 @@ a:focus-visible {
   border-color: #dc2626;
 }
 
+.summary-strip {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0.85rem 1.25rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.65rem;
+}
+
+.summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 6px;
+  padding: 0.55rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.summary-good {
+  border-left-color: #059669;
+}
+
+.summary-warn {
+  border-left-color: #ca8a04;
+}
+
+.summary-danger {
+  border-left-color: #dc2626;
+}
+
+.summary-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.summary-value {
+  font-size: 1.15rem;
+  color: var(--text);
+}
+
+.map-table-details {
+  margin-top: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-alt);
+}
+
+.table-toggle-summary {
+  cursor: pointer;
+  padding: 0.55rem 0.75rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--primary);
+}
+
+.map-table-view {
+  padding: 0.25rem 0.75rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  background: var(--surface);
+}
+
+.data-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding: 0.35rem 0;
+  color: var(--text);
+}
+
+.data-table th,
+.data-table td {
+  border: 1px solid var(--border);
+  padding: 0.38rem 0.55rem;
+  text-align: left;
+}
+
+.data-table thead th {
+  background: #e2e8f0;
+  color: var(--text);
+  font-weight: 700;
+}
+
 @media (max-width: 960px) {
   .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar,
+  .scenario-bar,
+  .summary-strip,
+  .dashboard-grid {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .form-grid-2 {
     grid-template-columns: 1fr;
   }
 }

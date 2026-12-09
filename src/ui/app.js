@@ -4,6 +4,8 @@ import { renderActivityLog } from './activityLog.js';
 import { bindControls, populateZoneSelect } from './controls.js';
 import { renderMap } from './mapView.js';
 import { renderOrders, renderRequests, renderSuppliers } from './queuesView.js';
+import { renderSummary } from './summaryView.js';
+import { renderMapTable } from './tableView.js';
 
 const RENDER_EVENTS = [
   EVENT_TYPES.HAZARD_CHANGED,
@@ -30,7 +32,9 @@ function initApp() {
   const elements = {
     districtLabel: document.getElementById('district-label'),
     tickCounter: document.getElementById('tick-counter'),
+    summaryPanel: document.getElementById('summary-panel'),
     mapSvg: document.getElementById('district-map'),
+    mapTableView: document.getElementById('map-table-view'),
     activityLog: document.getElementById('activity-log'),
     logCount: document.getElementById('log-count'),
     ordersList: document.getElementById('orders-list'),
@@ -60,7 +64,9 @@ function initApp() {
     const snapshot = swarm.getSnapshot();
     elements.districtLabel.textContent = `${snapshot.districtName} — Flood Response Operations`;
     elements.tickCounter.textContent = `Tick: ${snapshot.tickCount}`;
+    renderSummary(elements.summaryPanel, snapshot.metrics);
     renderMap(elements.mapSvg, snapshot);
+    renderMapTable(elements.mapTableView, snapshot);
     renderActivityLog(elements.activityLog, elements.logCount, snapshot.activityLog);
     renderOrders(elements.ordersList, elements.ordersCount, snapshot.orders);
     renderRequests(elements.requestsList, elements.requestsCount, snapshot.requests);
