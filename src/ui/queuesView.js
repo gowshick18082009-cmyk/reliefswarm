@@ -73,6 +73,100 @@ export function renderOrders(container, countEl, orders, doc = globalThis.docume
 }
 
 /**
+ * Renders active and recent relief orders as a sortable command-center table.
+ * @param {HTMLElement} container - Table wrapper container.
+ * @param {HTMLElement | null} countEl - Order count badge.
+ * @param {Array<object>} orders - Order list.
+ * @param {Array<object>} requests - Request list (for priority sorting).
+ * @param {boolean} [sortByPriority=false] - Whether to sort by request priority descending.
+ * @param {Document} [doc=globalThis.document] - Document instance.
+ */
+export function renderOrdersTable(
+  container,
+  countEl,
+  orders,
+  requests = [],
+  sortByPriority = false,
+  doc = globalThis.document
+) {
+  if (!container) {
+    return;
+  }
+  if (countEl) {
+    countEl.textContent = String(orders.length);
+  }
+  container.replaceChildren();
+
+  if (orders.length === 0) {
+    container.appendChild(
+      createHtmlElement(doc, 'div', { class: 'empty-state' }, '📭 No relief orders dispatched yet.')
+    );
+    return;
+  }
+
+  const priorityByReq = new Map(requests.map((r) => [r.id, r.priority ?? 0]));
+  const sorted = sortByPriority
+    ? [...orders].sort((a, b) => (priorityByReq.get(b.requestId) ?? 0) - (priorityByReq.get(a.requestId) ?? 0))
+    : [...orders].reverse();
+
+  const table = createHtmlElement(doc, 'table', { class: 'data-table' });
+  const thead = createHtmlElement(doc, 'thead');
+  const headRow = createHtmlElement(doc, 'tr');
+  for (const col of ['Order', 'Supplies', 'Destination', 'Assigned fleet', 'Status', 'ETA']) {
+    headRow.appendChild(createHtmlElement(doc, 'th', { scope: 'col' }, col));
+  }
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = createHtmlElement(doc, 'tbody');
+  for (const order of sorted) {
+    const tr = createHtmlElement(doc, 'tr');
+    const pri = priorityByReq.get(order.requestId);
+    const orderCell = createHtmlElement(doc, 'th', { scope: 'row' });
+    orderCell.appendChild(createHtmlElement(doc, 'div', {}, `${order.id} (${order.requestId})`));
+    if (pri !== undefined) {
+      orderCell.appendChild(createHtmlElement(doc, 'div', { class: 'order-explain-sub' }, `Pri ${pri}`));
+    }
+
+    const supplyCell = createHtmlElement(doc, 'td');
+    supplyCell.appendChild(createHtmlElement(doc, 'div', {}, `${order.quantity} ${order.item}`));
+    supplyCell.appendChild(
+      createHtmlElement(doc, 'div', { class: 'order-explain-sub' }, order.failureReason || order.supplierName)
+    );
+
+    const destCell = createHtmlElement(doc, 'td');
+    destCell.appendChild(createHtmlElement(doc, 'div', {}, order.destinationZone));
+    destCell.appendChild(createHtmlElement(doc, 'div', { class: 'order-explain-sub' }, order.path.join(' → ')));
+
+    const fleetCell = createHtmlElement(doc, 'td', {}, order.vehicleId);
+    const statusCell = createHtmlElement(doc, 'td');
+    statusCell.appendChild(
+      createHtmlElement(doc, 'span', { class: `status-pill status-${order.status}` }, statusBadgeText(order.status))
+    );
+
+    const etaText =
+      order.status === 'en_route'
+        ? `${Math.max(1, order.path.length - 1)} ticks`
+        : order.status === 'delivered'
+          ? 'Delivered'
+          : order.status === 'failed'
+            ? 'Stopped'
+            : 'Queued';
+    const etaCell = createHtmlElement(doc, 'td', {}, etaText);
+
+    tr.appendChild(orderCell);
+    tr.appendChild(supplyCell);
+    tr.appendChild(destCell);
+    tr.appendChild(fleetCell);
+    tr.appendChild(statusCell);
+    tr.appendChild(etaCell);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  container.appendChild(table);
+}
+
+/**
  * Renders the prioritized relief request queue with priority bars and status badges.
  * @param {HTMLElement} container - Target container element.
  * @param {HTMLElement | null} countEl - Request count badge.

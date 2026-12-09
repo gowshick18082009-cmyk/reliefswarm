@@ -78,9 +78,10 @@ export function handleRequestSubmit({ formEl, feedbackEl, swarm }) {
  * @param {object} params - Control wiring inputs.
  * @returns {() => void} Cleanup callback.
  */
-export function bindControls({ elements, getSwarm, onReset, onRender }) {
+export function bindControls({ elements, getSwarm, onReset, onRender, onSortToggle }) {
   let autoTimer = null;
   let toastTimer = null;
+  let sortByPriority = false;
 
   const prefersDark =
     typeof globalThis.matchMedia === 'function' &&
@@ -181,6 +182,44 @@ export function bindControls({ elements, getSwarm, onReset, onRender }) {
     onRender();
   }
 
+  function onNavToggle() {
+    if (!elements.sidebar || !elements.btnNavToggle) {
+      return;
+    }
+    const isOpen = elements.sidebar.classList.toggle('nav-open');
+    elements.btnNavToggle.setAttribute('aria-expanded', String(isOpen));
+  }
+
+  function onNavLinkClick(event) {
+    for (const link of elements.navLinks || []) {
+      link.classList.remove('active');
+      link.removeAttribute('aria-current');
+    }
+    event.currentTarget.classList.add('active');
+    event.currentTarget.setAttribute('aria-current', 'page');
+    if (elements.sidebar?.classList.contains('nav-open')) {
+      elements.sidebar.classList.remove('nav-open');
+      elements.btnNavToggle?.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function onNewOrderClick() {
+    elements.formSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    elements.zoneSelect?.focus();
+  }
+
+  function onSortOrdersClick() {
+    sortByPriority = !sortByPriority;
+    if (elements.btnSortOrders) {
+      elements.btnSortOrders.setAttribute('aria-pressed', String(sortByPriority));
+      elements.btnSortOrders.textContent = sortByPriority ? 'Sort: Priority' : 'Sort: Newest';
+    }
+    if (typeof onSortToggle === 'function') {
+      onSortToggle(sortByPriority);
+    }
+    onRender();
+  }
+
   function onFormSubmit(event) {
     event.preventDefault();
     handleRequestSubmit({
@@ -199,6 +238,12 @@ export function bindControls({ elements, getSwarm, onReset, onRender }) {
   elements.btnBridge.addEventListener('click', onBridge);
   elements.btnWater.addEventListener('click', onWater);
   elements.logFilter?.addEventListener('change', onLogFilterChange);
+  elements.btnNavToggle?.addEventListener('click', onNavToggle);
+  elements.btnNewOrder?.addEventListener('click', onNewOrderClick);
+  elements.btnSortOrders?.addEventListener('click', onSortOrdersClick);
+  for (const link of elements.navLinks || []) {
+    link.addEventListener('click', onNavLinkClick);
+  }
   elements.requestForm.addEventListener('submit', onFormSubmit);
 
   return function cleanup() {
@@ -215,6 +260,12 @@ export function bindControls({ elements, getSwarm, onReset, onRender }) {
     elements.btnBridge.removeEventListener('click', onBridge);
     elements.btnWater.removeEventListener('click', onWater);
     elements.logFilter?.removeEventListener('change', onLogFilterChange);
+    elements.btnNavToggle?.removeEventListener('click', onNavToggle);
+    elements.btnNewOrder?.removeEventListener('click', onNewOrderClick);
+    elements.btnSortOrders?.removeEventListener('click', onSortOrdersClick);
+    for (const link of elements.navLinks || []) {
+      link.removeEventListener('click', onNavLinkClick);
+    }
     elements.requestForm.removeEventListener('submit', onFormSubmit);
   };
 }

@@ -3,8 +3,8 @@ import { createReliefSwarm } from '../agents/swarm.js';
 import { renderActivityLog } from './activityLog.js';
 import { bindControls, populateZoneSelect } from './controls.js';
 import { renderMap } from './mapView.js';
-import { renderOrders, renderRequests, renderSuppliers } from './queuesView.js';
-import { renderSummary } from './summaryView.js';
+import { renderOrdersTable, renderRequests, renderSuppliers } from './queuesView.js';
+import { renderCommandKpis } from './summaryView.js';
 import { renderMapTable } from './tableView.js';
 
 const RENDER_EVENTS = [
@@ -24,14 +24,64 @@ const RENDER_EVENTS = [
   EVENT_TYPES.AGENT_LOG
 ];
 
+function formatDateTime(date = new Date()) {
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function updateAlertAndStatus(elements, snapshot, latestAlert) {
+  const blockedRoads = snapshot.roads.filter((r) => r.blocked);
+  const criticalZones = snapshot.zones.filter((z) => z.hazard === 'blocked' || z.hazard === 'high');
+
+  if (elements.incidentStatusChip) {
+    if (blockedRoads.length > 0 || criticalZones.some((z) => z.hazard === 'blocked')) {
+      elements.incidentStatusChip.className = 'status-chip status-alert';
+      elements.incidentStatusChip.textContent = '⚠ Disruption active';
+    } else {
+      elements.incidentStatusChip.className = 'status-chip status-active';
+      elements.incidentStatusChip.textContent = '● Active response';
+    }
+  }
+
+  if (!elements.alertBanner) {
+    return;
+  }
+  if (latestAlert) {
+    elements.alertBanner.className = latestAlert.critical ? 'alert-banner banner-critical' : 'alert-banner';
+    elements.alertBanner.textContent = latestAlert.text;
+    return;
+  }
+  if (blockedRoads.length > 0) {
+    elements.alertBanner.className = 'alert-banner banner-critical';
+    elements.alertBanner.textContent = `Road closed: ${blockedRoads[0].name} (${blockedRoads[0].from} ↔ ${blockedRoads[0].to}) — active routes detoured.`;
+    return;
+  }
+  if (criticalZones.length > 0) {
+    elements.alertBanner.className = 'alert-banner';
+    elements.alertBanner.textContent = `Flood advisory: ${criticalZones.map((z) => z.name).join(', ')} at ${criticalZones[0].hazard.toUpperCase()} hazard.`;
+    return;
+  }
+  elements.alertBanner.className = 'alert-banner';
+  elements.alertBanner.textContent = 'All primary corridors open — autonomous dispatch active.';
+}
+
 /**
- * Initializes the ReliefSwarm UI dashboard, subscribing solely to bus events
+ * Initializes the ReliefSwarm Command Center UI, subscribing solely to bus events
  * and throttling DOM updates.
  */
 function initApp() {
   const elements = {
-    districtLabel: document.getElementById('district-label'),
+    sidebar: document.querySelector('.sidebar'),
+    btnNavToggle: document.getElementById('btn-nav-toggle'),
+    navLinks: [...document.querySelectorAll('.nav-link')],
     tickCounter: document.getElementById('tick-counter'),
+    currentDatetime: document.getElementById('current-datetime'),
+    incidentStatusChip: document.getElementById('incident-status-chip'),
+    alertBanner: document.getElementById('alert-banner'),
     summaryPanel: document.getElementById('summary-panel'),
     mapSvg: document.getElementById('district-map'),
     mapTableView: document.getElementById('map-table-view'),
@@ -40,9 +90,11 @@ function initApp() {
     logFilter: document.getElementById('log-agent-filter'),
     ordersList: document.getElementById('orders-list'),
     ordersCount: document.getElementById('orders-count'),
+    btnSortOrders: document.getElementById('btn-sort-orders'),
     requestsList: document.getElementById('requests-list'),
     requestsCount: document.getElementById('requests-count'),
     suppliersList: document.getElementById('suppliers-list'),
+    formSection: document.getElementById('form-section'),
     zoneSelect: document.getElementById('req-location'),
     requestForm: document.getElementById('request-form'),
     formFeedback: document.getElementById('form-feedback'),
@@ -51,6 +103,7 @@ function initApp() {
     btnStep: document.getElementById('btn-step'),
     btnReset: document.getElementById('btn-reset'),
     btnThemeToggle: document.getElementById('btn-theme-toggle'),
+    btnNewOrder: document.getElementById('btn-new-order'),
     btnFlood: document.getElementById('btn-scenario-flood'),
     btnBridge: document.getElementById('btn-scenario-bridge'),
     btnWater: document.getElementById('btn-scenario-water')
@@ -59,6 +112,8 @@ function initApp() {
   let swarm = null;
   let unsubscribers = [];
   let renderQueued = false;
+  let sortByPriority = false;
+  let latestAlert = null;
   const pulsingZones = new Set();
   const pulseTimers = new Map();
 
@@ -83,21 +138,34 @@ function initApp() {
     pulseTimers.set(zoneId, timer);
   }
 
+  function updateClock() {
+    if (elements.currentDatetime) {
+      elements.currentDatetime.textContent = formatDateTime();
+    }
+  }
+
   function renderAll() {
     if (!swarm) {
       return;
     }
     const snapshot = swarm.getSnapshot();
     const selectedAgent = elements.logFilter?.value || 'all';
-    elements.districtLabel.textContent = `${snapshot.districtName} — Flood Response Operations`;
     elements.tickCounter.textContent = `Tick: ${snapshot.tickCount}`;
-    renderSummary(elements.summaryPanel, snapshot.metrics);
+    updateClock();
+    updateAlertAndStatus(elements, snapshot, latestAlert);
+    renderCommandKpis(elements.summaryPanel, snapshot);
     renderMap(elements.mapSvg, snapshot, document, { pulsingZones });
     renderMapTable(elements.mapTableView, snapshot);
     renderActivityLog(elements.activityLog, elements.logCount, snapshot.activityLog, document, {
       agentFilter: selectedAgent
     });
-    renderOrders(elements.ordersList, elements.ordersCount, snapshot.orders);
+    renderOrdersTable(
+      elements.ordersList,
+      elements.ordersCount,
+      snapshot.orders,
+      snapshot.requests,
+      sortByPriority
+    );
     renderRequests(elements.requestsList, elements.requestsCount, snapshot.requests);
     renderSuppliers(elements.suppliersList, snapshot.suppliers);
   }
@@ -120,6 +188,7 @@ function initApp() {
     }
     unsubscribers = [];
     clearPulseTimers();
+    latestAlert = null;
     if (swarm) {
       swarm.destroy();
     }
@@ -127,7 +196,26 @@ function initApp() {
     unsubscribers = [
       ...RENDER_EVENTS.map((evtType) => swarm.bus.subscribe(evtType, scheduleRender)),
       swarm.bus.subscribe(EVENT_TYPES.HAZARD_CHANGED, (event) => {
-        markZonePulsing(event.payload.zoneId);
+        const { zoneId, zoneName, newLevel, reason } = event.payload;
+        markZonePulsing(zoneId);
+        latestAlert = {
+          critical: newLevel === 'blocked' || newLevel === 'high',
+          text: `Hazard alert (${zoneName || zoneId} → ${newLevel.toUpperCase()}): ${reason}`
+        };
+      }),
+      swarm.bus.subscribe(EVENT_TYPES.ROAD_BLOCKED, (event) => {
+        const { name, from, to, reason } = event.payload;
+        latestAlert = {
+          critical: true,
+          text: `Bridge/road closed: ${name} (${from} ↔ ${to}) — ${reason}. Active routes re-routed.`
+        };
+      }),
+      swarm.bus.subscribe(EVENT_TYPES.ROAD_RESTORED, (event) => {
+        const { name, reason } = event.payload;
+        latestAlert = {
+          critical: false,
+          text: `Corridor restored: ${name} reopened (${reason}).`
+        };
       })
     ];
     populateZoneSelect(elements.zoneSelect, swarm.weatherAgent.getZones());
@@ -139,12 +227,17 @@ function initApp() {
     elements,
     getSwarm: () => swarm,
     onReset: mountSwarm,
-    onRender: scheduleRender
+    onRender: scheduleRender,
+    onSortToggle(nextSort) {
+      sortByPriority = nextSort;
+    }
   });
 
+  const clockInterval = setInterval(updateClock, 30000);
   mountSwarm();
 
   globalThis.addEventListener('beforeunload', () => {
+    clearInterval(clockInterval);
     cleanupControls();
     clearPulseTimers();
     for (const unsub of unsubscribers) {
