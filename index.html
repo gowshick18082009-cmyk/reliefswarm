@@ -115,12 +115,28 @@
             <div class="panel-header">
               <h2 id="map-heading">District Operations Map</h2>
               <div class="legend" aria-label="Map hazard and status legend">
-                <span class="legend-item hazard-low">● LOW (Safe)</span>
-                <span class="legend-item hazard-medium">▲ MED (+8)</span>
-                <span class="legend-item hazard-high">◆ HIGH (+25)</span>
-                <span class="legend-item hazard-blocked">✖ BLK (Closed)</span>
-                <span class="legend-item legend-route">━ Active Route</span>
+                <span class="legend-item hazard-low">● LOW</span>
+                <span class="legend-item hazard-medium">▲ MED</span>
+                <span class="legend-item hazard-high">◆ HIGH</span>
+                <span class="legend-item hazard-blocked">✖ BLK</span>
+                <span class="legend-item legend-route">━ Active</span>
+                <span class="legend-item legend-alt">┈ Alt</span>
               </div>
+            </div>
+            <div class="map-layers-bar" role="group" aria-label="Map layers">
+              <span class="layers-title">Layers:</span>
+              <label class="layer-toggle" for="layer-routes">
+                <input type="checkbox" id="layer-routes" checked>
+                <span>Routes</span>
+              </label>
+              <label class="layer-toggle" for="layer-hazards">
+                <input type="checkbox" id="layer-hazards" checked>
+                <span>Hazards</span>
+              </label>
+              <label class="layer-toggle" for="layer-vehicles">
+                <input type="checkbox" id="layer-vehicles" checked>
+                <span>Vehicles</span>
+              </label>
             </div>
             <div class="map-frame">
               <svg
@@ -136,7 +152,16 @@
             </details>
           </section>
 
-          <aside class="right-stack" aria-label="Relief order dispatch and queue">
+          <aside class="right-stack" aria-label="Agent coordination, relief order dispatch, and queue">
+            <section class="panel coord-panel" aria-labelledby="coord-heading">
+              <div class="panel-header">
+                <h2 id="coord-heading">Agent Coordination</h2>
+                <a href="#log-section" class="panel-link">Full Activity Log →</a>
+              </div>
+              <p class="coord-sub">Recent rule-based actions across weather, supply, routing, and dispatch.</p>
+              <div id="agent-coordination-list" class="coord-list"></div>
+            </section>
+
             <section id="form-section" class="panel form-panel" aria-labelledby="form-heading">
               <h2 id="form-heading">New Relief Order</h2>
               <form id="request-form" novalidate>

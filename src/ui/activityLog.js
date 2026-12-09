@@ -8,7 +8,78 @@ const AGENT_ICONS = Object.freeze({
   DispatcherAgent: '🧭'
 });
 
+const AGENT_ROLES = Object.freeze({
+  WeatherAgent: 'Weather watch',
+  RouteAgent: 'Route planning',
+  SupplierAgent: 'Supply matching',
+  FleetAgent: 'Fleet dispatch',
+  DispatcherAgent: 'Dispatch coordination'
+});
+
 const renderedStateByList = new WeakMap();
+
+/**
+ * Formats an ISO timestamp into relative elapsed text (e.g. "just now", "18s ago").
+ * @param {string} isoTimestamp - ISO-8601 timestamp string.
+ * @param {number} [nowMs=Date.now()] - Reference timestamp in ms.
+ * @returns {string} Relative time label.
+ */
+export function formatRelativeTime(isoTimestamp, nowMs = Date.now()) {
+  const ts = Date.parse(isoTimestamp);
+  if (Number.isNaN(ts)) {
+    return 'just now';
+  }
+  const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
+  if (diffSec < 5) {
+    return 'just now';
+  }
+  if (diffSec < 60) {
+    return `${diffSec}s ago`;
+  }
+  const diffMin = Math.floor(diffSec / 60);
+  return `${diffMin}m ago`;
+}
+
+/**
+ * Renders the concise rule-based Agent Coordination summary panel beside the map.
+ * @param {HTMLElement} container - Target list container.
+ * @param {Array<object>} entries - Activity log entries (newest first).
+ * @param {Document} [doc=globalThis.document] - Document instance.
+ */
+export function renderAgentCoordination(container, entries, doc = globalThis.document) {
+  if (!container) {
+    return;
+  }
+  container.replaceChildren();
+  const recent = entries.slice(0, 5);
+  if (recent.length === 0) {
+    container.appendChild(
+      createHtmlElement(doc, 'div', { class: 'empty-state' }, 'No rule-based agent actions recorded yet.')
+    );
+    return;
+  }
+
+  for (const entry of recent) {
+    const icon = AGENT_ICONS[entry.agent] || '⚙';
+    const role = AGENT_ROLES[entry.agent] || 'Rule evaluation';
+    const card = createHtmlElement(doc, 'div', {
+      class: `coord-item agent-${entry.agent || 'System'}`
+    });
+
+    const top = createHtmlElement(doc, 'div', { class: 'coord-top' });
+    top.appendChild(
+      createHtmlElement(doc, 'span', { class: 'coord-role' }, `${icon} ${role} · ${entry.agent}`)
+    );
+    top.appendChild(
+      createHtmlElement(doc, 'span', { class: 'coord-time' }, formatRelativeTime(entry.timestamp))
+    );
+
+    const msg = createHtmlElement(doc, 'p', { class: 'coord-msg' }, entry.reason);
+    card.appendChild(top);
+    card.appendChild(msg);
+    container.appendChild(card);
+  }
+}
 
 /**
  * Formats an ISO timestamp into HH:MM:SS for concise operator reading.

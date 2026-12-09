@@ -637,9 +637,165 @@ a:focus-visible {
 }
 
 .legend-route {
-  background: var(--route-bg);
-  color: var(--route-fg);
-  border-color: var(--route-border);
+  background: var(--haz-low-bg);
+  color: var(--haz-low-fg);
+  border-color: #10b981;
+}
+
+.legend-alt {
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+
+.map-layers-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: var(--space-2);
+  padding: 0.35rem 0.6rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+}
+
+.layers-title {
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.layer-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.terrain-bg {
+  fill: #eef4ef;
+}
+
+.terrain-contour {
+  stroke: #d7e3da;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 6;
+}
+
+.river-bank {
+  stroke: #bae6fd;
+  stroke-width: 24;
+  stroke-linecap: round;
+}
+
+.river-stream {
+  stroke: #38bdf8;
+  stroke-width: 14;
+  stroke-linecap: round;
+  opacity: 0.78;
+}
+
+.river-label {
+  fill: #0369a1;
+}
+
+:root[data-theme="dark"] .terrain-bg {
+  fill: #13201b;
+}
+
+:root[data-theme="dark"] .terrain-contour {
+  stroke: #22352d;
+}
+
+:root[data-theme="dark"] .river-bank {
+  stroke: #0c4a6e;
+}
+
+:root[data-theme="dark"] .river-stream {
+  stroke: #0284c7;
+}
+
+:root[data-theme="dark"] .river-label {
+  fill: #7dd3fc;
+}
+
+.panel-link {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.panel-link:hover {
+  text-decoration: underline;
+}
+
+.coord-sub {
+  margin: -0.25rem 0 var(--space-2);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.coord-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.coord-item {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.65rem;
+}
+
+.coord-item.agent-WeatherAgent {
+  border-left-color: var(--agent-weather);
+}
+
+.coord-item.agent-RouteAgent {
+  border-left-color: var(--agent-route);
+}
+
+.coord-item.agent-SupplierAgent {
+  border-left-color: var(--agent-supplier);
+}
+
+.coord-item.agent-FleetAgent {
+  border-left-color: var(--agent-fleet);
+}
+
+.coord-item.agent-DispatcherAgent {
+  border-left-color: var(--agent-dispatcher);
+}
+
+.coord-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  margin-bottom: 0.15rem;
+}
+
+.coord-role {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.coord-time {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.coord-msg {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
 }
 
 .map-frame {

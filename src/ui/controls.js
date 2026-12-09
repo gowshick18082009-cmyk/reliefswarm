@@ -220,6 +220,10 @@ export function bindControls({ elements, getSwarm, onReset, onRender, onSortTogg
     onRender();
   }
 
+  function onLayerChange() {
+    onRender();
+  }
+
   function onFormSubmit(event) {
     event.preventDefault();
     handleRequestSubmit({
@@ -241,6 +245,9 @@ export function bindControls({ elements, getSwarm, onReset, onRender, onSortTogg
   elements.btnNavToggle?.addEventListener('click', onNavToggle);
   elements.btnNewOrder?.addEventListener('click', onNewOrderClick);
   elements.btnSortOrders?.addEventListener('click', onSortOrdersClick);
+  elements.layerRoutes?.addEventListener('change', onLayerChange);
+  elements.layerHazards?.addEventListener('change', onLayerChange);
+  elements.layerVehicles?.addEventListener('change', onLayerChange);
   for (const link of elements.navLinks || []) {
     link.addEventListener('click', onNavLinkClick);
   }
@@ -263,6 +270,9 @@ export function bindControls({ elements, getSwarm, onReset, onRender, onSortTogg
     elements.btnNavToggle?.removeEventListener('click', onNavToggle);
     elements.btnNewOrder?.removeEventListener('click', onNewOrderClick);
     elements.btnSortOrders?.removeEventListener('click', onSortOrdersClick);
+    elements.layerRoutes?.removeEventListener('change', onLayerChange);
+    elements.layerHazards?.removeEventListener('change', onLayerChange);
+    elements.layerVehicles?.removeEventListener('change', onLayerChange);
     for (const link of elements.navLinks || []) {
       link.removeEventListener('click', onNavLinkClick);
     }

@@ -1,6 +1,6 @@
 import { EVENT_TYPES } from '../bus/events.js';
 import { createReliefSwarm } from '../agents/swarm.js';
-import { renderActivityLog } from './activityLog.js';
+import { renderActivityLog, renderAgentCoordination } from './activityLog.js';
 import { bindControls, populateZoneSelect } from './controls.js';
 import { renderMap } from './mapView.js';
 import { renderOrdersTable, renderRequests, renderSuppliers } from './queuesView.js';
@@ -84,6 +84,10 @@ function initApp() {
     alertBanner: document.getElementById('alert-banner'),
     summaryPanel: document.getElementById('summary-panel'),
     mapSvg: document.getElementById('district-map'),
+    layerRoutes: document.getElementById('layer-routes'),
+    layerHazards: document.getElementById('layer-hazards'),
+    layerVehicles: document.getElementById('layer-vehicles'),
+    coordList: document.getElementById('agent-coordination-list'),
     mapTableView: document.getElementById('map-table-view'),
     activityLog: document.getElementById('activity-log'),
     logCount: document.getElementById('log-count'),
@@ -154,7 +158,13 @@ function initApp() {
     updateClock();
     updateAlertAndStatus(elements, snapshot, latestAlert);
     renderCommandKpis(elements.summaryPanel, snapshot);
-    renderMap(elements.mapSvg, snapshot, document, { pulsingZones });
+    const layers = {
+      routes: elements.layerRoutes ? elements.layerRoutes.checked : true,
+      hazards: elements.layerHazards ? elements.layerHazards.checked : true,
+      vehicles: elements.layerVehicles ? elements.layerVehicles.checked : true
+    };
+    renderMap(elements.mapSvg, snapshot, document, { pulsingZones, layers });
+    renderAgentCoordination(elements.coordList, snapshot.activityLog);
     renderMapTable(elements.mapTableView, snapshot);
     renderActivityLog(elements.activityLog, elements.logCount, snapshot.activityLog, document, {
       agentFilter: selectedAgent
