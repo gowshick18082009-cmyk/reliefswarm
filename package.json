@@ -1,0 +1,11 @@
+{
+  "name": "reliefswarm",
+  "version": "1.0.0",
+  "description": "Autonomous multi-agent emergency response and supply chain logistics platform",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}
