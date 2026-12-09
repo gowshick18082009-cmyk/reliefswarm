@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import netlifyAdviseHandler from '../netlify/functions/advise.js';
 import {
   createRateLimiter,
   getAdvisorResponse,
@@ -113,5 +114,44 @@ describe('Gemini Agent Advisor', () => {
     assert.equal(allow('127.0.0.1', 1001), true);
     assert.equal(allow('127.0.0.1', 1002), false);
     assert.equal(allow('127.0.0.1', 62000), true);
+  });
+
+  it('handles Netlify Function POST, method check, invalid JSON, and oversized body', async () => {
+    const getRes = await netlifyAdviseHandler(
+      new Request('https://example.netlify.app/api/advise', { method: 'GET' }),
+      { ip: '10.0.0.1' }
+    );
+    assert.equal(getRes.status, 405);
+
+    const badJsonRes = await netlifyAdviseHandler(
+      new Request('https://example.netlify.app/api/advise', {
+        method: 'POST',
+        body: '{not-json'
+      }),
+      { ip: '10.0.0.2' }
+    );
+    assert.equal(badJsonRes.status, 400);
+
+    const bigRes = await netlifyAdviseHandler(
+      new Request('https://example.netlify.app/api/advise', {
+        method: 'POST',
+        body: 'x'.repeat(20000)
+      }),
+      { ip: '10.0.0.3' }
+    );
+    assert.equal(bigRes.status, 413);
+
+    const okRes = await netlifyAdviseHandler(
+      new Request('https://example.netlify.app/api/advise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(SAMPLE_PAYLOAD)
+      }),
+      { ip: '10.0.0.4' }
+    );
+    assert.equal(okRes.status, 200);
+    const data = await okRes.json();
+    assert.equal(data.source, 'rules');
+    assert.match(data.summary, /Blocked zones: ZONE_C/);
   });
 });

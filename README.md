@@ -141,3 +141,16 @@ gcloud run deploy reliefswarm \
 ```
 
 To deploy **without** a Gemini key (using the built-in rule-based advisor fallback), omit `--set-secrets`; or to pass an environment variable directly for testing, replace `--set-secrets` with `--set-env-vars GEMINI_API_KEY=your_key`.
+
+---
+
+## 8. Deploy on Netlify
+
+`netlify.toml` and `netlify/functions/advise.js` are pre-configured for zero-build deployment:
+
+- **Git-connected deploy (recommended)**:
+  1. Push `main` to GitHub and import the repository in **Netlify** (leave Build command empty; Publish directory is `.`; Functions directory is `netlify/functions`).
+  2. *(Optional)* Add `GEMINI_API_KEY` under **Site configuration → Environment variables** so `/api/advise` uses Gemini (without it, `/api/advise` automatically returns `"source": "rules"`).
+- **Manual / Netlify Drop (static folder upload)**:
+  1. Upload the project folder directly to Netlify Drop.
+  2. The entire multi-agent dashboard runs client-side, and **Ask Advisor** automatically falls back to the in-browser rule-based advisor if `/api/advise` is not present.

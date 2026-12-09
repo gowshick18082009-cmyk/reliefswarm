@@ -1,3 +1,4 @@
+import { buildRuleBasedAdvice, validateAdvisorPayload } from '../advisor/advisorService.js';
 import { createHtmlElement } from './domUtils.js';
 
 /**
@@ -239,22 +240,14 @@ export function bindControls({ elements, getSwarm, onReset, onRender, onSortTogg
     out.textContent = 'Requesting operational summary...';
 
     const snap = getSwarm().getSnapshot();
-    try {
-      const response = await fetch('/api/advise', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orders: snap.orders,
-          hazards: snap.zones,
-          logs: snap.activityLog
-        })
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      const data = await response.json();
-      const sourceLabel = data.source === 'gemini' ? 'Gemini' : 'Rules';
+    const rawPayload = {
+      orders: snap.orders,
+      hazards: snap.zones,
+      logs: snap.activityLog
+    };
 
+    const renderAdvice = (data) => {
+      const sourceLabel = data.source === 'gemini' ? 'Gemini' : 'Rules';
       out.replaceChildren();
       const header = createHtmlElement(document, 'div', { class: 'advisor-header' });
       header.appendChild(createHtmlElement(document, 'span', {}, 'Operational Advisor'));
@@ -266,8 +259,25 @@ export function bindControls({ elements, getSwarm, onReset, onRender, onSortTogg
       out.appendChild(
         createHtmlElement(document, 'p', { class: 'advisor-next' }, `Next action: ${data.nextAction}`)
       );
+    };
+
+    try {
+      const response = await fetch('/api/advise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(rawPayload)
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      renderAdvice(await response.json());
     } catch {
-      out.textContent = 'Advisor unavailable right now; core rule-based swarm continues normally.';
+      const validated = validateAdvisorPayload(rawPayload);
+      if (validated.valid) {
+        renderAdvice(buildRuleBasedAdvice(validated.value));
+      } else {
+        out.textContent = 'Advisor unavailable right now; core rule-based swarm continues normally.';
+      }
     } finally {
       btn.disabled = false;
     }
