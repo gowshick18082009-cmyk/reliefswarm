@@ -33,21 +33,21 @@ const BASE_SUPPLIERS = [
     name: 'North Ridge Depot',
     location: 'ZONE_A',
     reliability: 0.95,
-    inventory: { water: 160, food: 140, medicine: 90, blankets: 110, fuel: 150 }
+    inventory: { water: 160, food: 160, medicine: 90, blankets: 110, fuel: 150 }
   },
   {
     id: 'SUP_2',
     name: 'East Market Warehouse',
     location: 'ZONE_D',
     reliability: 0.88,
-    inventory: { water: 130, food: 160, medicine: 60, blankets: 140, fuel: 120 }
+    inventory: { water: 130, food: 40, medicine: 60, blankets: 140, fuel: 120 }
   },
   {
     id: 'SUP_3',
     name: 'Delta Aid Store',
     location: 'ZONE_E',
     reliability: 0.82,
-    inventory: { water: 95, food: 80, medicine: 110, blankets: 75, fuel: 90 }
+    inventory: { water: 95, food: 25, medicine: 110, blankets: 75, fuel: 90 }
   }
 ];
 
@@ -80,8 +80,8 @@ const BASE_REQUESTS = [
   {
     id: 'REQ-102',
     location: 'ZONE_E',
-    item: 'medicine',
-    quantity: 40,
+    item: 'food',
+    quantity: 65,
     urgency: 4,
     peopleAffected: 180,
     waitingMinutes: 10
