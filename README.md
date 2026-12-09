@@ -111,4 +111,33 @@ Start the app (`npm start`) and observe the initial seeded requests (`REQ-101` w
 
 - **Simulated Offline Data**: All zone populations, road distances, weather timeline events, depot inventories, and vehicle states are simulated locally via `src/data/seedData.js` so the app works 100% offline.
 - **Fictional District**: *Kaveri Basin District* (`Zone A`–`Zone F`) is a fictional geography designed to demonstrate multi-hop routing, bridge failures, and split shipments.
-- **No LLM / Deterministic Agents**: No external AI API or LLM is used. Every agent operates via deterministic utility scoring, state-machine rules, event-bus triggers, and risk-weighted Dijkstra graph search.
+- **No LLM in Core Dispatch**: Every routing, supplier, vehicle, and dispatch decision is deterministic, heuristic/utility-based, and graph-search-based.
+
+---
+
+## 6. Google Services Used
+
+- **Gemini API (`generativelanguage.googleapis.com`)**: Powers the optional **Ask Advisor** summary (`POST /api/advise` in `server.js` + `src/advisor/advisorService.js`). The core multi-agent swarm (Weather, Route, Supplier, Fleet, Dispatcher) is 100% rule-based and deterministic; the Gemini advisor is strictly optional. If `GEMINI_API_KEY` is not set, or if the API call fails or times out (5s), `/api/advise` automatically returns deterministic rule-based advice (`"source": "rules"`).
+- **Google Cloud Run**: Containerized with `Dockerfile` (`node:lts-alpine`, non-root `USER node`, `PORT` env var) for serverless deployment.
+
+---
+
+## 7. Deploy on Google Cloud Run
+
+```bash
+# 1. Authenticate and select your Google Cloud project
+gcloud auth login
+gcloud config set project YOUR_PROJECT_ID
+
+# 2. (Optional) Store GEMINI_API_KEY in Secret Manager
+printf "%s" "YOUR_GEMINI_API_KEY" | gcloud secrets create gemini-api-key --data-file=-
+
+# 3. Build and deploy from source to Cloud Run (with secret)
+gcloud run deploy reliefswarm \
+  --source . \
+  --region us-central1 \
+  --allow-unauthenticated \
+  --set-secrets GEMINI_API_KEY=gemini-api-key:latest
+```
+
+To deploy **without** a Gemini key (using the built-in rule-based advisor fallback), omit `--set-secrets`; or to pass an environment variable directly for testing, replace `--set-secrets` with `--set-env-vars GEMINI_API_KEY=your_key`.
