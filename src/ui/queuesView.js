@@ -1,8 +1,24 @@
 import { SUPPLY_ITEMS } from '../bus/events.js';
 import { createHtmlElement } from './domUtils.js';
 
+const STATUS_BADGES = Object.freeze({
+  pending: '⏳ Pending',
+  partial: '◐ Partial',
+  en_route: '🚚 En Route',
+  delivered: '✔ Delivered',
+  failed: '✖ Failed',
+  escalated: '⚠ Escalated'
+});
+
+const STOCK_BAR_MAX = 160;
+const PRIORITY_BAR_MAX = 175;
+
+function statusBadgeText(status) {
+  return STATUS_BADGES[status] || status;
+}
+
 /**
- * Renders delivery orders with status pills, route paths, and decision explanations.
+ * Renders delivery orders with icon+text status pills, route paths, and decision explanations.
  * @param {HTMLElement} container - Target container element.
  * @param {HTMLElement | null} countEl - Order count badge.
  * @param {Array<object>} orders - Order list.
@@ -18,7 +34,9 @@ export function renderOrders(container, countEl, orders, doc = globalThis.docume
   container.replaceChildren();
 
   if (orders.length === 0) {
-    container.appendChild(createHtmlElement(doc, 'p', { class: 'item-sub' }, 'No delivery orders dispatched yet.'));
+    container.appendChild(
+      createHtmlElement(doc, 'div', { class: 'empty-state' }, '📭 No delivery orders dispatched yet.')
+    );
     return;
   }
 
@@ -35,7 +53,7 @@ export function renderOrders(container, countEl, orders, doc = globalThis.docume
       )
     );
     top.appendChild(
-      createHtmlElement(doc, 'span', { class: `status-pill status-${order.status}` }, order.status.replace('_', ' '))
+      createHtmlElement(doc, 'span', { class: `status-pill status-${order.status}` }, statusBadgeText(order.status))
     );
 
     const routeLine = createHtmlElement(
@@ -55,7 +73,7 @@ export function renderOrders(container, countEl, orders, doc = globalThis.docume
 }
 
 /**
- * Renders the prioritized relief request queue.
+ * Renders the prioritized relief request queue with priority bars and status badges.
  * @param {HTMLElement} container - Target container element.
  * @param {HTMLElement | null} countEl - Request count badge.
  * @param {Array<object>} requests - Request list.
@@ -71,7 +89,9 @@ export function renderRequests(container, countEl, requests, doc = globalThis.do
   container.replaceChildren();
 
   if (requests.length === 0) {
-    container.appendChild(createHtmlElement(doc, 'p', { class: 'item-sub' }, 'Queue is empty.'));
+    container.appendChild(
+      createHtmlElement(doc, 'div', { class: 'empty-state' }, '✅ No pending requests — queue is clear.')
+    );
     return;
   }
 
@@ -87,15 +107,29 @@ export function renderRequests(container, countEl, requests, doc = globalThis.do
         `${req.id}: ${req.quantity} ${req.item} → ${req.location}`
       )
     );
-    top.appendChild(createHtmlElement(doc, 'span', { class: `status-pill status-${req.status}` }, req.status));
+    top.appendChild(
+      createHtmlElement(doc, 'span', { class: `status-pill status-${req.status}` }, statusBadgeText(req.status))
+    );
+
+    const priorityRow = createHtmlElement(doc, 'div', { class: 'priority-row' });
+    priorityRow.appendChild(
+      createHtmlElement(doc, 'span', { class: 'priority-chip' }, `Priority ${req.priority}`)
+    );
+    const track = createHtmlElement(doc, 'div', { class: 'mini-bar-track' });
+    const pct = Math.min(100, Math.round((req.priority / PRIORITY_BAR_MAX) * 100));
+    track.appendChild(
+      createHtmlElement(doc, 'div', { class: 'mini-bar-fill', style: `width: ${pct}%` })
+    );
+    priorityRow.appendChild(track);
 
     const meta = createHtmlElement(
       doc,
       'p',
       { class: 'item-sub' },
-      `Priority ${req.priority} | Urgency ${req.urgency}/5 | People: ${req.peopleAffected} | Delivered: ${req.fulfilledQuantity}/${req.quantity}`
+      `Urgency ${req.urgency}/5 | People: ${req.peopleAffected} | Delivered: ${req.fulfilledQuantity}/${req.quantity}`
     );
     card.appendChild(top);
+    card.appendChild(priorityRow);
     card.appendChild(meta);
 
     if (req.escalationReason) {
@@ -110,7 +144,7 @@ export function renderRequests(container, countEl, requests, doc = globalThis.do
 }
 
 /**
- * Renders regional supplier inventories and reliability metrics.
+ * Renders regional supplier inventories with stock level progress bars and numbers.
  * @param {HTMLElement} container - Target container element.
  * @param {Array<object>} suppliers - Supplier list.
  * @param {Document} [doc=globalThis.document] - Document instance.
@@ -120,6 +154,13 @@ export function renderSuppliers(container, suppliers, doc = globalThis.document)
     return;
   }
   container.replaceChildren();
+
+  if (suppliers.length === 0) {
+    container.appendChild(
+      createHtmlElement(doc, 'div', { class: 'empty-state' }, 'No regional suppliers registered.')
+    );
+    return;
+  }
 
   for (const sup of suppliers) {
     const card = createHtmlElement(doc, 'article', { class: 'item-card' });
@@ -134,20 +175,27 @@ export function renderSuppliers(container, suppliers, doc = globalThis.document)
       )
     );
 
-    const stockGrid = createHtmlElement(doc, 'div', { class: 'stock-grid' });
+    const bars = createHtmlElement(doc, 'div', { class: 'stock-bars' });
     for (const item of SUPPLY_ITEMS) {
       const qty = sup.inventory[item] ?? 0;
-      const chip = createHtmlElement(
-        doc,
-        'span',
-        { class: qty === 0 ? 'stock-chip empty' : 'stock-chip' },
-        `${item}: ${qty}`
+      const pct = qty === 0 ? 100 : Math.min(100, Math.round((qty / STOCK_BAR_MAX) * 100));
+      const tone = qty === 0 ? 'fill-empty' : qty < 40 ? 'fill-low' : 'fill-ok';
+
+      const row = createHtmlElement(doc, 'div', { class: 'stock-bar-row' });
+      row.appendChild(createHtmlElement(doc, 'span', { class: 'stock-bar-label' }, item));
+      const track = createHtmlElement(doc, 'div', { class: 'mini-bar-track' });
+      track.appendChild(
+        createHtmlElement(doc, 'div', { class: `mini-bar-fill ${tone}`, style: `width: ${pct}%` })
       );
-      stockGrid.appendChild(chip);
+      row.appendChild(track);
+      row.appendChild(
+        createHtmlElement(doc, 'span', { class: qty === 0 ? 'stock-bar-val empty' : 'stock-bar-val' }, String(qty))
+      );
+      bars.appendChild(row);
     }
 
     card.appendChild(top);
-    card.appendChild(stockGrid);
+    card.appendChild(bars);
     container.appendChild(card);
   }
 }

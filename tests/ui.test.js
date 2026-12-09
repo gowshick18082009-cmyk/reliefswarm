@@ -6,7 +6,7 @@ import { createReliefSwarm } from '../src/agents/swarm.js';
 import { renderActivityLog } from '../src/ui/activityLog.js';
 import { handleRequestSubmit, populateZoneSelect } from '../src/ui/controls.js';
 import { renderMap } from '../src/ui/mapView.js';
-import { renderOrders, renderSuppliers } from '../src/ui/queuesView.js';
+import { renderOrders, renderRequests, renderSuppliers } from '../src/ui/queuesView.js';
 import { renderSummary } from '../src/ui/summaryView.js';
 import { renderMapTable } from '../src/ui/tableView.js';
 
@@ -130,6 +130,15 @@ describe('UI modules', () => {
     assert.equal(countEl.textContent, '2');
     assert.equal(listEl.children.length, 2);
     assert.match(listEl.children[0].textContent, /RouteAgent/);
+
+    // Filter by WeatherAgent (empty) and RouteAgent (1 entry)
+    renderActivityLog(listEl, countEl, updated, doc, { agentFilter: 'WeatherAgent' });
+    assert.equal(countEl.textContent, '0');
+    assert.match(listEl.children[0].textContent, /No matching agent activity/);
+
+    renderActivityLog(listEl, countEl, updated, doc, { agentFilter: 'RouteAgent' });
+    assert.equal(countEl.textContent, '1');
+    assert.match(listEl.children[0].textContent, /🗺 RouteAgent/);
   });
 
   it('validates relief request form input and updates feedback via textContent', () => {
@@ -219,6 +228,18 @@ describe('UI modules', () => {
     const supEl = doc.createElement('div');
     renderSuppliers(supEl, snap.suppliers, doc);
     assert.equal(supEl.children.length, 3);
+
+    // Friendly empty states + icon/text status pills
+    const emptyOrdersEl = doc.createElement('div');
+    renderOrders(emptyOrdersEl, countEl, [], doc);
+    assert.match(emptyOrdersEl.textContent, /No delivery orders dispatched yet/);
+
+    const emptyReqEl = doc.createElement('div');
+    renderRequests(emptyReqEl, countEl, [], doc);
+    assert.match(emptyReqEl.textContent, /No pending requests/);
+
+    renderRequests(emptyReqEl, countEl, snap.requests, doc);
+    assert.match(emptyReqEl.textContent, /Priority /);
     swarm.destroy();
   });
 
@@ -249,8 +270,17 @@ describe('UI modules', () => {
     assert.match(html, /http-equiv="Content-Security-Policy"/);
     assert.match(html, /id="activity-log"[^>]*aria-live="polite"/);
     assert.match(html, /id="form-feedback"[^>]*aria-live="polite"/);
+    assert.match(html, /id="scenario-toast"[^>]*aria-live="polite"/);
 
-    for (const fieldId of ['req-location', 'req-item', 'req-quantity', 'req-urgency', 'req-people', 'req-note']) {
+    for (const fieldId of [
+      'req-location',
+      'req-item',
+      'req-quantity',
+      'req-urgency',
+      'req-people',
+      'req-note',
+      'log-agent-filter'
+    ]) {
       assert.ok(html.includes(`for="${fieldId}"`), `Missing label for ${fieldId}`);
       assert.ok(html.includes(`id="${fieldId}"`), `Missing input id ${fieldId}`);
     }
