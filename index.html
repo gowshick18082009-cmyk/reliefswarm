@@ -22,137 +22,169 @@
     <div class="sim-controls" role="group" aria-label="Simulation controls">
       <span class="tick-badge" id="tick-counter">Tick: 0</span>
       <button type="button" id="btn-toggle-auto" class="btn btn-primary" aria-pressed="false">
-        Auto-Run: Off
+        ▶ Auto-Run: Off
       </button>
-      <button type="button" id="btn-step" class="btn btn-secondary">Step Tick</button>
-      <button type="button" id="btn-reset" class="btn btn-secondary">Reset</button>
+      <button type="button" id="btn-step" class="btn btn-secondary">⏭ Step Tick</button>
+      <button type="button" id="btn-reset" class="btn btn-secondary">↺ Reset</button>
+      <button type="button" id="btn-theme-toggle" class="btn btn-ghost" aria-pressed="false">
+        🌙 Dark Mode
+      </button>
     </div>
   </header>
 
   <section class="scenario-bar" aria-label="Emergency scenario triggers">
-    <span class="scenario-label">Scenarios:</span>
-    <button type="button" id="btn-scenario-flood" class="btn btn-warn">
-      Flood rises in Zone B
-    </button>
-    <button type="button" id="btn-scenario-bridge" class="btn btn-danger">
-      Bridge collapses
-    </button>
-    <button type="button" id="btn-scenario-water" class="btn btn-warn">
-      Supplier runs out of water
-    </button>
+    <div class="scenario-bar-inner">
+      <div class="scenario-buttons">
+        <button type="button" id="btn-scenario-flood" class="scenario-btn scenario-warn">
+          <span class="scenario-title">🌊 Flood rises in Zone B</span>
+          <span class="scenario-desc">Raises Zone B to HIGH hazard (+25 cost), triggering active detours.</span>
+        </button>
+        <button type="button" id="btn-scenario-bridge" class="scenario-btn scenario-danger">
+          <span class="scenario-title">🚧 Bridge collapses</span>
+          <span class="scenario-desc">Closes Kaveri Main Bridge (B ↔ E) and re-routes live deliveries.</span>
+        </button>
+        <button type="button" id="btn-scenario-water" class="scenario-btn scenario-warn">
+          <span class="scenario-title">🚰 Supplier runs out of water</span>
+          <span class="scenario-desc">Depletes North Ridge Depot water and switches sourcing to backups.</span>
+        </button>
+      </div>
+      <div id="scenario-toast" class="scenario-toast" role="status" aria-live="polite"></div>
+    </div>
   </section>
 
-  <section class="summary-strip" id="summary-panel" aria-label="Operations summary metrics"></section>
-
-  <main id="main-content" class="dashboard-grid">
-    <section class="panel map-panel" aria-labelledby="map-heading">
-      <div class="panel-header">
-        <h2 id="map-heading">District Operations Map</h2>
-        <div class="legend" aria-label="Map hazard and status legend">
-          <span class="legend-item hazard-low">● LOW (Safe)</span>
-          <span class="legend-item hazard-medium">▲ MED (+8)</span>
-          <span class="legend-item hazard-high">◆ HIGH (+25)</span>
-          <span class="legend-item hazard-blocked">✖ BLK (Closed)</span>
-          <span class="legend-item legend-route">━ Active Route</span>
+  <main id="main-content" class="dashboard-shell">
+    <div class="top-row">
+      <section class="panel map-panel" aria-labelledby="map-heading">
+        <div class="panel-header">
+          <h2 id="map-heading">District Operations Map</h2>
+          <div class="legend" aria-label="Map hazard and status legend">
+            <span class="legend-item hazard-low">● LOW (Safe)</span>
+            <span class="legend-item hazard-medium">▲ MED (+8)</span>
+            <span class="legend-item hazard-high">◆ HIGH (+25)</span>
+            <span class="legend-item hazard-blocked">✖ BLK (Closed)</span>
+            <span class="legend-item legend-route">━ Active Route</span>
+          </div>
         </div>
-      </div>
-      <div class="map-frame">
-        <svg
-          id="district-map"
-          viewBox="0 0 680 490"
-          role="img"
-          aria-label="Kaveri Basin District road network, zone hazards, suppliers, vehicles, and active delivery routes"
-        ></svg>
-      </div>
-      <details class="map-table-details" id="map-table-details">
-        <summary class="table-toggle-summary">Table View Alternative (Zones, Vehicles &amp; Active Routes)</summary>
-        <div id="map-table-view" class="map-table-view"></div>
-      </details>
-    </section>
+        <div class="map-frame">
+          <svg
+            id="district-map"
+            viewBox="0 0 680 490"
+            role="img"
+            aria-label="Kaveri Basin District road network, zone hazards, suppliers, vehicles, and active delivery routes"
+          ></svg>
+        </div>
+        <details class="map-table-details" id="map-table-details">
+          <summary class="table-toggle-summary">Table View Alternative (Zones, Vehicles &amp; Active Routes)</summary>
+          <div id="map-table-view" class="map-table-view"></div>
+        </details>
+      </section>
 
-    <aside class="sidebar-col">
-      <section class="panel form-panel" aria-labelledby="form-heading">
-        <h2 id="form-heading">New Relief Request</h2>
-        <form id="request-form" novalidate>
-          <div class="form-row">
-            <label for="req-location">Destination Zone</label>
-            <select id="req-location" name="location" required></select>
+      <aside class="right-stack" aria-label="Operations summary, request dispatch, and queue">
+        <section class="panel summary-panel" aria-labelledby="summary-heading">
+          <div class="panel-header">
+            <h2 id="summary-heading">Operations Summary</h2>
           </div>
+          <div class="summary-strip" id="summary-panel"></div>
+        </section>
 
-          <div class="form-grid-2">
+        <section class="panel form-panel" aria-labelledby="form-heading">
+          <h2 id="form-heading">New Relief Request</h2>
+          <form id="request-form" novalidate>
             <div class="form-row">
-              <label for="req-item">Supply Item</label>
-              <select id="req-item" name="item" required>
-                <option value="water">Water</option>
-                <option value="food">Food</option>
-                <option value="medicine">Medicine</option>
-                <option value="blankets">Blankets</option>
-                <option value="fuel">Fuel</option>
-              </select>
+              <label for="req-location">Destination Zone</label>
+              <select id="req-location" name="location" required></select>
             </div>
+
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label for="req-item">Supply Item</label>
+                <select id="req-item" name="item" required>
+                  <option value="water">Water</option>
+                  <option value="food">Food</option>
+                  <option value="medicine">Medicine</option>
+                  <option value="blankets">Blankets</option>
+                  <option value="fuel">Fuel</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label for="req-quantity">Quantity (units)</label>
+                <input id="req-quantity" name="quantity" type="number" min="1" max="10000" value="50" required>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label for="req-urgency">Urgency (1–5)</label>
+                <select id="req-urgency" name="urgency" required>
+                  <option value="5">5 — Critical</option>
+                  <option value="4" selected>4 — High</option>
+                  <option value="3">3 — Moderate</option>
+                  <option value="2">2 — Low</option>
+                  <option value="1">1 — Routine</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label for="req-people">People Affected</label>
+                <input id="req-people" name="peopleAffected" type="number" min="1" max="1000000" value="150" required>
+              </div>
+            </div>
+
             <div class="form-row">
-              <label for="req-quantity">Quantity (units)</label>
-              <input id="req-quantity" name="quantity" type="number" min="1" max="10000" value="50" required>
+              <label for="req-note">Coordinator Note (optional)</label>
+              <input id="req-note" name="note" type="text" maxlength="120" placeholder="e.g., Shelter east wing">
             </div>
+
+            <div id="form-feedback" class="form-feedback" role="status" aria-live="polite"></div>
+            <button type="submit" class="btn btn-primary btn-full">Dispatch Request</button>
+          </form>
+        </section>
+
+        <section class="panel queue-panel" aria-labelledby="requests-heading">
+          <div class="panel-header">
+            <h2 id="requests-heading">Relief Request Queue</h2>
+            <span class="count-pill" id="requests-count">0</span>
           </div>
+          <div id="requests-list" class="card-list"></div>
+        </section>
+      </aside>
+    </div>
 
-          <div class="form-grid-2">
-            <div class="form-row">
-              <label for="req-urgency">Urgency (1–5)</label>
-              <select id="req-urgency" name="urgency" required>
-                <option value="5">5 — Critical</option>
-                <option value="4" selected>4 — High</option>
-                <option value="3">3 — Moderate</option>
-                <option value="2">2 — Low</option>
-                <option value="1">1 — Routine</option>
-              </select>
-            </div>
-            <div class="form-row">
-              <label for="req-people">People Affected</label>
-              <input id="req-people" name="peopleAffected" type="number" min="1" max="1000000" value="150" required>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <label for="req-note">Coordinator Note (optional)</label>
-            <input id="req-note" name="note" type="text" maxlength="120" placeholder="e.g., Shelter east wing">
-          </div>
-
-          <div id="form-feedback" class="form-feedback" role="status" aria-live="polite"></div>
-          <button type="submit" class="btn btn-primary btn-full">Dispatch Request</button>
-        </form>
+    <div class="bottom-row">
+      <section class="panel orders-panel" aria-labelledby="orders-heading">
+        <div class="panel-header">
+          <h2 id="orders-heading">Delivery Order Tracker</h2>
+          <span class="count-pill" id="orders-count">0</span>
+        </div>
+        <div id="orders-list" class="card-list"></div>
       </section>
 
       <section class="panel log-panel" aria-labelledby="log-heading">
         <div class="panel-header">
-          <h2 id="log-heading">Agent Activity Log</h2>
-          <span class="count-pill" id="log-count">0</span>
+          <div class="log-title-group">
+            <h2 id="log-heading">Agent Activity Log</h2>
+            <span class="count-pill" id="log-count">0</span>
+          </div>
+          <div class="log-filter">
+            <label for="log-agent-filter">Agent</label>
+            <select id="log-agent-filter" name="agentFilter">
+              <option value="all">All Agents</option>
+              <option value="WeatherAgent">🌦 WeatherAgent</option>
+              <option value="RouteAgent">🗺 RouteAgent</option>
+              <option value="SupplierAgent">📦 SupplierAgent</option>
+              <option value="FleetAgent">🚛 FleetAgent</option>
+              <option value="DispatcherAgent">🧭 DispatcherAgent</option>
+            </select>
+          </div>
         </div>
         <ol id="activity-log" class="activity-log" aria-live="polite" aria-atomic="false"></ol>
       </section>
-    </aside>
+    </div>
 
-    <section class="panel wide-panel" aria-labelledby="orders-heading">
-      <div class="panel-header">
-        <h2 id="orders-heading">Delivery Order Tracker</h2>
-        <span class="count-pill" id="orders-count">0</span>
-      </div>
-      <div id="orders-list" class="card-list"></div>
-    </section>
-
-    <section class="panel" aria-labelledby="requests-heading">
-      <div class="panel-header">
-        <h2 id="requests-heading">Relief Request Queue</h2>
-        <span class="count-pill" id="requests-count">0</span>
-      </div>
-      <div id="requests-list" class="card-list"></div>
-    </section>
-
-    <section class="panel" aria-labelledby="suppliers-heading">
+    <section class="panel suppliers-panel" aria-labelledby="suppliers-heading">
       <div class="panel-header">
         <h2 id="suppliers-heading">Regional Suppliers</h2>
       </div>
-      <div id="suppliers-list" class="card-list"></div>
+      <div id="suppliers-list" class="suppliers-grid"></div>
     </section>
   </main>
 
