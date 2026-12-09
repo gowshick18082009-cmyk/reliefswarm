@@ -59,12 +59,16 @@ Any blocked road or blocked zone is excluded from the graph; if no safe path exi
 ## 3. Features, Running & Testing
 
 ### Features
-- Interactive **SVG District Operations Map** with non-color-only hazard indicators (color + symbol + text), road distance/bridge/block labels, supplier water stock badges, vehicle markers, and active route overlays.
-- **Accessible Map Table Alternative** (`<details>` toggle) showing Zones, Fleet Vehicles, and Active Routes in semantic HTML tables.
-- **Summary KPI Panel** tracking Requests Served, Pending, Escalated, Average Delivery Time (ticks), and Supplies Delivered.
-- **Relief Request Form** with strict validation, `aria-live="polite"` status feedback, and `Request Queue` + `Order Tracker` showing human-readable explanations for every dispatch/re-route.
-- **Live Agent Activity Log** (`aria-live="polite"`) announcing agent actions in real time.
-- **Zero network dependencies & strict CSP** (`default-src 'self'`, `textContent` everywhere — never `innerHTML`).
+- **Command-Center Layout**: Dark-green navigation sidebar (collapses to a top menu on mobile), sticky header with incident status, live clock, tick controls, Light/Dark theme toggle (`prefers-color-scheme`), and a live disruption alert banner.
+- **Stylized Terrain SVG Map**: Displays the Kaveri River, hatched/dashed Flood Impact Zone polygon, depot (`🏭`) and shelter (`⛺`) markers, zone hazard pills (color + symbol + text), solid green active routes, dashed alternate corridors, red dashed closed roads with `✖`, animated vehicle markers (`prefers-reduced-motion` aware), pulsing hazard-change rings, and a **Layers** toggle (`Routes`, `Hazards`, `Vehicles`).
+- **Accessible Map Table Alternative**: Expandable `<details>` view with semantic tables for Zones, Fleet Vehicles, and Active Routes.
+- **Operations KPIs, Sortable Order Table & Supplier Stock Bars**: 4 command-center KPI cards, a sortable Active Relief Orders table (`Order`, `Supplies`, `Destination`, `Assigned fleet`, `Status`, `ETA`), priority fill bars, and supplier stock progress bars.
+- **Agent Coordination & Live Activity Log**: Rule-based coordination feed beside the map plus a full filterable `aria-live="polite"` Activity Log.
+- **Zero network dependencies & strict CSP**: `default-src 'self'`, `textContent` everywhere — never `innerHTML`.
+
+### UI Overview & Screenshot Note
+- **Design System**: Pure CSS custom properties (`styles.css`) with a light operational canvas, dark-green command sidebar, WCAG AA contrast in both light and dark themes, system font stack, loading skeletons, and responsive breakpoints at `375px`, `768px`, and `1280px+`.
+- **Screenshot Note**: No raster screenshot binaries are committed to keep the repository lightweight (< 10 MB, SVG/CSS only). To inspect the live Command Center UI, run `npm start` and open `http://localhost:3000`.
 
 ### How to Run
 Requires **Node.js LTS** (verified on Node.js `v26.14.0`). Because browsers block ES module imports over `file://`, run the built-in zero-dependency static server (`server.js`):

@@ -86,7 +86,12 @@
 
       <main id="main-content" class="dashboard-shell">
         <section id="top-kpi-section" class="kpi-grid" aria-label="Command center metrics">
-          <div id="summary-panel" class="kpi-strip"></div>
+          <div id="summary-panel" class="kpi-strip">
+            <div class="skeleton-card" aria-hidden="true"></div>
+            <div class="skeleton-card" aria-hidden="true"></div>
+            <div class="skeleton-card" aria-hidden="true"></div>
+            <div class="skeleton-card" aria-hidden="true"></div>
+          </div>
         </section>
 
         <section id="scenario-section" class="panel scenario-panel" aria-labelledby="scenario-heading">
@@ -235,7 +240,10 @@
                 Sort: Newest
               </button>
             </div>
-            <div id="orders-list" class="table-scroll"></div>
+            <div id="orders-list" class="table-scroll">
+              <div class="skeleton-line" aria-hidden="true"></div>
+              <div class="skeleton-line" aria-hidden="true"></div>
+            </div>
           </section>
 
           <section id="log-section" class="panel log-panel" aria-labelledby="log-heading">

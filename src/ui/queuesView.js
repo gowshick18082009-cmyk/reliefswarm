@@ -125,7 +125,13 @@ export function renderOrdersTable(
     const orderCell = createHtmlElement(doc, 'th', { scope: 'row' });
     orderCell.appendChild(createHtmlElement(doc, 'div', {}, `${order.id} (${order.requestId})`));
     if (pri !== undefined) {
-      orderCell.appendChild(createHtmlElement(doc, 'div', { class: 'order-explain-sub' }, `Pri ${pri}`));
+      const priPct = Math.min(100, Math.round((pri / PRIORITY_BAR_MAX) * 100));
+      const priRow = createHtmlElement(doc, 'div', { class: 'priority-row' });
+      priRow.appendChild(createHtmlElement(doc, 'span', { class: 'priority-chip' }, `Pri ${pri}`));
+      const priTrack = createHtmlElement(doc, 'div', { class: 'mini-bar-track' });
+      priTrack.appendChild(createHtmlElement(doc, 'div', { class: 'mini-bar-fill', style: `width: ${priPct}%` }));
+      priRow.appendChild(priTrack);
+      orderCell.appendChild(priRow);
     }
 
     const supplyCell = createHtmlElement(doc, 'td');
@@ -209,7 +215,14 @@ export function renderRequests(container, countEl, requests, doc = globalThis.do
     priorityRow.appendChild(
       createHtmlElement(doc, 'span', { class: 'priority-chip' }, `Priority ${req.priority}`)
     );
-    const track = createHtmlElement(doc, 'div', { class: 'mini-bar-track' });
+    const track = createHtmlElement(doc, 'div', {
+      class: 'mini-bar-track',
+      role: 'progressbar',
+      'aria-label': `Request ${req.id} priority`,
+      'aria-valuemin': '0',
+      'aria-valuemax': String(PRIORITY_BAR_MAX),
+      'aria-valuenow': String(Math.round(req.priority))
+    });
     const pct = Math.min(100, Math.round((req.priority / PRIORITY_BAR_MAX) * 100));
     track.appendChild(
       createHtmlElement(doc, 'div', { class: 'mini-bar-fill', style: `width: ${pct}%` })
@@ -277,7 +290,14 @@ export function renderSuppliers(container, suppliers, doc = globalThis.document)
 
       const row = createHtmlElement(doc, 'div', { class: 'stock-bar-row' });
       row.appendChild(createHtmlElement(doc, 'span', { class: 'stock-bar-label' }, item));
-      const track = createHtmlElement(doc, 'div', { class: 'mini-bar-track' });
+      const track = createHtmlElement(doc, 'div', {
+        class: 'mini-bar-track',
+        role: 'progressbar',
+        'aria-label': `${sup.name} ${item} stock`,
+        'aria-valuemin': '0',
+        'aria-valuemax': String(STOCK_BAR_MAX),
+        'aria-valuenow': String(qty)
+      });
       track.appendChild(
         createHtmlElement(doc, 'div', { class: `mini-bar-fill ${tone}`, style: `width: ${pct}%` })
       );

@@ -1092,6 +1092,34 @@ a:focus-visible {
   height: 100%;
   background: var(--primary);
   border-radius: var(--radius-pill);
+  transition: width 0.25s ease;
+}
+
+.skeleton-card,
+.skeleton-line {
+  background: linear-gradient(90deg, var(--surface-alt) 25%, var(--pill-bg) 50%, var(--surface-alt) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+
+.skeleton-card {
+  height: 82px;
+  border: 1px solid var(--border);
+}
+
+.skeleton-line {
+  height: 36px;
+  margin-bottom: 0.5rem;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .stock-bars {
@@ -1203,8 +1231,17 @@ a:focus-visible {
 
   .active-route-line,
   .zone-pulse-ring,
-  .log-entry.log-new {
+  .log-entry.log-new,
+  .skeleton-card,
+  .skeleton-line {
     animation: none;
+  }
+
+  .mini-bar-fill,
+  .btn,
+  .scenario-btn,
+  .nav-link {
+    transition: none;
   }
 }
 
