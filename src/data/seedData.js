@@ -7,12 +7,12 @@
 export const DISTRICT_NAME = 'Kaveri Basin District';
 
 const BASE_ZONES = [
-  { id: 'ZONE_A', name: 'Zone A — North Ridge', hazard: 'low', x: 140, y: 95, population: 4200 },
-  { id: 'ZONE_B', name: 'Zone B — Riverbend', hazard: 'low', x: 340, y: 120, population: 6800 },
-  { id: 'ZONE_C', name: 'Zone C — Lowland Ward', hazard: 'high', x: 180, y: 270, population: 5100 },
-  { id: 'ZONE_D', name: 'Zone D — East Market', hazard: 'low', x: 540, y: 115, population: 7500 },
-  { id: 'ZONE_E', name: 'Zone E — Delta Crossing', hazard: 'medium', x: 470, y: 275, population: 6200 },
-  { id: 'ZONE_F', name: 'Zone F — South Camp', hazard: 'low', x: 330, y: 390, population: 9400 }
+  { id: 'ZONE_A', name: 'Zone A — North Ridge', hazard: 'low', x: 120, y: 85, population: 4200 },
+  { id: 'ZONE_B', name: 'Zone B — Riverbend', hazard: 'low', x: 340, y: 175, population: 6800 },
+  { id: 'ZONE_C', name: 'Zone C — Lowland Ward', hazard: 'high', x: 155, y: 295, population: 5100 },
+  { id: 'ZONE_D', name: 'Zone D — East Market', hazard: 'low', x: 560, y: 85, population: 7500 },
+  { id: 'ZONE_E', name: 'Zone E — Delta Crossing', hazard: 'medium', x: 465, y: 295, population: 6200 },
+  { id: 'ZONE_F', name: 'Zone F — South Camp', hazard: 'low', x: 330, y: 415, population: 9400 }
 ];
 
 const BASE_ROADS = [
@@ -22,7 +22,7 @@ const BASE_ROADS = [
   { id: 'R_B_C', from: 'ZONE_B', to: 'ZONE_C', distance: 9, name: 'Canal Embankment', blocked: false, isBridge: false },
   { id: 'R_B_E', from: 'ZONE_B', to: 'ZONE_E', distance: 6, name: 'Kaveri Main Bridge', blocked: false, isBridge: true },
   { id: 'R_D_E', from: 'ZONE_D', to: 'ZONE_E', distance: 9, name: 'Market Bypass', blocked: false, isBridge: false },
-  { id: 'R_D_F', from: 'ZONE_D', to: 'ZONE_F', distance: 14, name: 'East Perimeter Hwy', blocked: false, isBridge: false },
+  { id: 'R_D_F', from: 'ZONE_D', to: 'ZONE_F', distance: 14, name: 'East Perimeter Hwy', blocked: false, isBridge: false, control: { x: 635, y: 310 } },
   { id: 'R_E_F', from: 'ZONE_E', to: 'ZONE_F', distance: 8, name: 'Delta South Rd', blocked: false, isBridge: false },
   { id: 'R_C_F', from: 'ZONE_C', to: 'ZONE_F', distance: 10, name: 'Lowland Spur', blocked: false, isBridge: false }
 ];

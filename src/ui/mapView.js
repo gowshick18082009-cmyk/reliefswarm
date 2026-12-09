@@ -35,33 +35,50 @@ export function renderMap(svgRoot, snapshot, doc = globalThis.document) {
       continue;
     }
 
-    const line = createSvgElement(doc, 'line', {
-      x1: from.x,
-      y1: from.y,
-      x2: to.x,
-      y2: to.y,
+    const commonAttrs = {
+      fill: 'none',
       stroke: road.blocked ? '#dc2626' : '#64748b',
       'stroke-width': road.blocked ? 4 : 3,
       'stroke-dasharray': road.blocked ? '8 5' : undefined,
       'stroke-linecap': 'round'
-    });
-    roadGroup.appendChild(line);
+    };
 
-    const mx = (from.x + to.x) / 2;
-    const my = (from.y + to.y) / 2;
+    let mx;
+    let my;
+    if (road.control) {
+      const pathD = `M ${from.x} ${from.y} Q ${road.control.x} ${road.control.y} ${to.x} ${to.y}`;
+      roadGroup.appendChild(createSvgElement(doc, 'path', { d: pathD, ...commonAttrs }));
+      mx = 0.25 * from.x + 0.5 * road.control.x + 0.25 * to.x;
+      my = 0.25 * from.y + 0.5 * road.control.y + 0.25 * to.y;
+    } else {
+      roadGroup.appendChild(
+        createSvgElement(doc, 'line', {
+          x1: from.x,
+          y1: from.y,
+          x2: to.x,
+          y2: to.y,
+          ...commonAttrs
+        })
+      );
+      mx = (from.x + to.x) / 2;
+      my = (from.y + to.y) / 2;
+    }
+
     const tag = road.blocked
       ? `✖ BLOCKED (${road.isBridge ? 'Bridge' : 'Road'})`
       : `${road.distance}km${road.isBridge ? ' [Bridge]' : ''}`;
+    const boxWidth = road.blocked ? 108 : road.isBridge ? 82 : 44;
 
     const labelBg = createSvgElement(doc, 'rect', {
-      x: mx - (road.blocked ? 50 : 28),
+      x: mx - boxWidth / 2,
       y: my - 10,
-      width: road.blocked ? 100 : 56,
-      height: 18,
-      rx: 4,
+      width: boxWidth,
+      height: 19,
+      rx: 5,
       fill: road.blocked ? '#fef2f2' : '#ffffff',
-      stroke: road.blocked ? '#dc2626' : '#cbd5e1',
-      'stroke-width': 1
+      'fill-opacity': 0.96,
+      stroke: road.blocked ? '#dc2626' : '#94a3b8',
+      'stroke-width': 1.2
     });
     const labelText = createSvgElement(
       doc,
@@ -72,7 +89,7 @@ export function renderMap(svgRoot, snapshot, doc = globalThis.document) {
         'text-anchor': 'middle',
         'font-size': 10,
         'font-weight': road.blocked ? '700' : '600',
-        fill: road.blocked ? '#991b1b' : '#334155'
+        fill: road.blocked ? '#991b1b' : '#1e293b'
       },
       tag
     );
